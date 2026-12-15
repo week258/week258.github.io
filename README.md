@@ -2,6 +2,25 @@
 
 纯静态个人站，不需要后端、数据库和登录。
 
+## 在线访问
+
+- 长期地址：<https://week258.github.io/>
+- GitHub 仓库：<https://github.com/week258/week258.github.io>
+- 托管方式：GitHub Pages，`main` 分支根目录自动部署，已启用 HTTPS
+
+## 更新发布
+
+修改网站文件后，在项目目录提交并推送到 `main`：
+
+```bash
+git add .
+git commit -m "更新作品集内容"
+git push origin main
+```
+
+GitHub Pages 会自动重新构建，通常在 30–90 秒内同步到长期地址；CDN 缓存最多约 10 分钟。
+`dist/`、`_archive_v1/`、ZIP 发布包和本地双击启动器不会进入公开仓库，由 `.gitignore` 排除。
+
 ## 目录结构
 
 ```
@@ -61,7 +80,7 @@ python3 -m http.server 8899 --bind 127.0.0.1
 - 主页一次展示一个作品，下方三个板块跟随当前作品。
 - 作品数量 ≥ 2 时自动轮播，每 5.2 秒切换一次。
 - 鼠标移入作品区域时停止轮播；移入底部轨道上的某个作品会立即切换。
-- 当前只有一个作品，所以不会自动切换；在 `products.js` 里追加第二个作品后自动生效。
+- 当前有两个作品，页面会自动轮播；在 `products.js` 里继续追加作品即可自动纳入。
 
 ## 修改个人介绍
 
