@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="zh-CN" data-creator="周隆鑫" data-provenance-seal="QA-OCEAN-ZLX-20261104-0/1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="author" content="Created By 周隆鑫">
+  <meta name="copyright" content="Created By 周隆鑫 · QA-OCEAN-ZLX-20261104-0/1">
+  <meta name="provenance-seal" content="QA-OCEAN-ZLX-20261104-0/1">
+  <meta name="description" content="FlowCrew数据处理平台交互演示：multi-agent 并行、队列自动调整、普通与专家双模式。">
+  <meta name="theme-color" content="#04070a">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="FlowCrew数据处理平台 · 交互演示">
+  <meta property="og:description" content="不用安装、不用登录，直接体验多 Agent 并行处理的完整调度流程。">
+  <meta property="og:image" content="../assets/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>FlowCrew数据处理平台 · 交互演示</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2304070a'/%3E%3Cpath d='M25 21c-3-1-5-3-6-6-2 1-5 1-7 3 2 0 4 1 5 3-2 1-5 1-8 0 3 2 8 3 12 2z' fill='%2382ecff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/demo.css">
+  <!-- 防伪标识 Created By 周隆鑫 · 不可移除的署名信息 -->
+</head>
+<body data-creator="周隆鑫">
+  <canvas id="ocean" aria-hidden="true"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="fin" aria-hidden="true">≋</span>
+        <span class="brand-copy">FlowCrew</span>
+        <span class="demo-badge">DEMO</span>
+      </div>
+      <div class="topbar-right">
+        <span class="credit" id="creatorCredit" data-creator="周隆鑫">Created By <span class="credit-name">周隆鑫</span></span>
+        <a class="ghost" href="../works/flowcrew.html">返回作品</a>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">FlowCrew / Agent-Agnostic Quality Control Plane</div>
+      <h1>FlowCrew数据处理平台<br><em>交互演示</em></h1>
+      <div class="hero-line">
+        <div class="speed" role="group" aria-label="回放速度">
+          <span>回放</span>
+          <button data-speed="4">4×</button>
+          <button data-speed="12" class="active">12×</button>
+          <button data-speed="30">30×</button>
+        </div>
+      </div>
+    </section>
+
+    <nav class="module-tabs" aria-label="FlowCrew 工作台模块">
+      <button class="module-tab active" data-module="qc" type="button">
+        <span><small>01 · EXECUTION</small><b>质检队列</b></span>
+        <em>QUEUE</em>
+      </button>
+      <button class="module-tab" data-module="intake" type="button">
+        <span><small>02 · INTAKE</small><b>数据切片</b></span>
+        <em>INTAKE</em>
+      </button>
+      <button class="module-tab" data-module="review" type="button">
+        <span><small>03 · REVIEW</small><b>问题回查</b></span>
+        <em>REVIEW</em>
+      </button>
+    </nav>
+
+    <section class="flowline qc-view" aria-label="核心流程">
+      <div class="flow-node"><span>01 / QUEUE</span><b id="flowQueue">24</b><small>待调度</small></div>
+      <div class="flow-node"><span>02 / DISPATCH</span><b id="flowRunning">0</b><small>运行中</small></div>
+      <div class="flow-node"><span>03 / AGENT</span><b id="flowSpawned">0</b><small>独立会话</small></div>
+      <div class="flow-node"><span>04 / VERIFY</span><b id="flowVerify">0</b><small>复核中</small></div>
+      <div class="flow-node"><span>05 / ARCHIVE</span><b id="flowDone">0</b><small>已归档</small></div>
+    </section>
+
+    <section class="metrics qc-view" id="qcMetrics" aria-label="任务统计">
+      <div class="metric running"><div class="metric-label">RUNNING</div><div class="metric-value" id="metricRunning">0</div></div>
+      <div class="metric"><div class="metric-label">IN CURRENT</div><div class="metric-value" id="metricQueued">24</div></div>
+      <div class="metric success"><div class="metric-label">VERIFIED</div><div class="metric-value" id="metricSuccess">0</div></div>
+      <div class="metric failed"><div class="metric-label">ATTENTION</div><div class="metric-value" id="metricAttention">0</div></div>
+    </section>
+
+    <section class="workbench qc-view" id="qcWorkbench">
+      <article class="panel">
+        <div class="head">
+          <div><h2>投放批次</h2></div>
+          <span class="state" id="batchBadge">IDLE</span>
+        </div>
+        <div class="setup">
+          <div class="scenario-row" aria-label="演示场景">
+            <button class="active" data-scenario="normal" type="button">批量并行</button>
+            <button data-scenario="expert" type="button">专家复核</button>
+            <button data-scenario="429" type="button">429 降频</button>
+            <button data-scenario="recover" type="button">断点恢复</button>
+          </div>
+          <div class="mode-switch" role="tablist" aria-label="运行模式">
+            <button class="mode-option active" id="modeNormal" data-mode="normal" role="tab" aria-selected="true">
+              <strong>普通模式</strong>
+            </button>
+            <button class="mode-option" id="modeExpert" data-mode="expert" role="tab" aria-selected="false">
+              <strong>专家模式</strong>
+            </button>
+          </div>
+
+          <div class="field">
+            <label for="dataRoot">数据文件夹</label>
+            <div class="line">
+              <input id="dataRoot" value="/Users/demo/任务集/供应商1-24" readonly>
+              <button class="small" data-pick="dataRoot">选择</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="skillPath">任务 Skill</label>
+            <div class="line">
+              <input id="skillPath" value="任务Skill.zip · 可配置任务能力" readonly>
+              <button class="small" data-pick="skillPath">选择</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="outputRoot">结果保存位置</label>
+            <div class="line">
+              <input id="outputRoot" value="/Users/demo/Desktop/任务结果" readonly>
+              <button class="small" data-pick="outputRoot">选择</button>
+            </div>
+          </div>
+
+          <div class="agent-box">
+            <div class="agent-top">
+              <div><div class="agent-name">当前 Codex 配置</div></div>
+              <span class="valid">READY</span>
+            </div>
+          </div>
+
+          <div class="three">
+            <div class="field">
+              <label for="concurrency">Agent 数</label>
+              <input id="concurrency" type="number" min="1" max="10" value="8">
+            </div>
+            <div class="field">
+              <label for="timeout">超时 / 分钟</label>
+              <input id="timeout" type="number" value="40" readonly>
+            </div>
+            <div class="field">
+              <label for="retry">失败重试</label>
+              <input id="retry" type="number" value="0" readonly>
+            </div>
+          </div>
+
+          <div class="notice" id="notice" role="status" aria-live="polite"></div>
+          <button class="primary" id="startButton">开始 8 路运行</button>
+          <div class="secondary-row">
+            <button id="scanButton">扫描预览</button>
+            <button id="pauseButton" disabled>暂停</button>
+            <button id="resetButton">重置</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="head">
+          <div><h2 id="queueTitle">任务队列</h2></div>
+          <span class="state" id="queueState">0 / 24</span>
+        </div>
+        <div class="queue-body">
+          <div class="table-head">
+            <span>#</span><span>数据</span><span>状态</span><span>用时</span><span style="text-align:right">结果</span>
+          </div>
+          <div class="rows" id="rows"></div>
+        </div>
+        <div class="log">
+          <div class="log-head"><span>EVENT STREAM</span><span id="logHint">等待开始</span></div>
+          <div class="log-body" id="logBody"></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="metrics module-view" id="intakeMetrics" aria-label="切片统计" hidden>
+      <div class="metric running"><div class="metric-label">SOURCE ROWS</div><div class="metric-value" id="intakeRows">0</div></div>
+      <div class="metric"><div class="metric-label">MAPPED FIELDS</div><div class="metric-value" id="intakeFields">0</div></div>
+      <div class="metric success"><div class="metric-label">SLICED TASKS</div><div class="metric-value" id="intakeTasks">0</div></div>
+      <div class="metric"><div class="metric-label">VERIFY GATE</div><div class="metric-value" id="intakeGate">WAIT</div></div>
+    </section>
+
+    <section class="workbench module-view" id="intakeWorkbench" hidden>
+      <article class="panel">
+        <div class="head">
+          <div><h2>数据前置切片</h2></div>
+          <span class="state" id="intakeState">READY</span>
+        </div>
+        <div class="setup">
+          <div class="cap-chips">
+            <span>多工作表并集</span><span>13 列标准契约</span><span>独立映射 / 任意合并</span><span>Agent 语义分析</span>
+          </div>
+          <div class="field"><label for="sourceExcel">Excel 主表</label><div class="line"><input id="sourceExcel" value="Collection of Knowledge.xlsx" readonly><button class="small" data-demo-pick>选择</button></div></div>
+          <div class="field"><label for="sourceZip">附件包 / 文件夹</label><div class="line"><input id="sourceZip" value="Batch 2 Updated 1104/" readonly><button class="small" data-demo-pick>选择</button></div></div>
+          <div class="field"><label for="sliceOutput">输出目录</label><div class="line"><input id="sliceOutput" value="~/Desktop/FlowCrew数据切片" readonly><button class="small" data-demo-pick>选择</button></div></div>
+          <div class="agent-box">
+            <div class="agent-top"><div><div class="agent-name">语义分析 Agent</div><div class="agent-desc">复用当前 Codex / API 连接</div></div><span class="valid">READY</span></div>
+          </div>
+          <div class="three">
+            <div class="field"><label>工作表</label><input value="Batch 2 Updated" readonly></div>
+            <div class="field"><label>标准字段</label><input value="13" readonly></div>
+            <div class="field"><label>输出命名</label><input value="编号_姓名" readonly></div>
+          </div>
+          <div class="notice show" id="intakeNotice" role="status">读取 → 映射 → 语义分析 → 切片 → 验收</div>
+          <button class="primary" id="intakeRun">执行切片与验收</button>
+          <div class="secondary-row">
+            <button id="intakeStepButton">单步演示</button>
+            <button id="intakeResetButton">重置</button>
+            <button data-demo-pick>预览看板</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel sim-panel">
+        <div class="head">
+          <div><h2>INTAKE PIPELINE</h2></div>
+          <span class="state" id="intakePipelineState">IDLE</span>
+        </div>
+        <div class="sim-body">
+          <div class="stage-track">
+            <div class="track-step" data-intake-step="0"><span>01</span><b>读取主表</b><small>多 Sheet 并集</small></div>
+            <div class="track-step" data-intake-step="1"><span>02</span><b>字段映射</b><small>合并与标准化</small></div>
+            <div class="track-step" data-intake-step="2"><span>03</span><b>语义分析</b><small>领域与职业层级</small></div>
+            <div class="track-step" data-intake-step="3"><span>04</span><b>逐条切片</b><small>编号_姓名</small></div>
+            <div class="track-step" data-intake-step="4"><span>05</span><b>完整性验收</b><small>文件与哈希核对</small></div>
+          </div>
+          <div class="sim-grid">
+            <section class="sim-card">
+              <div class="sim-card-head"><span>FIELD MAPPING</span><em id="mapStatus">WAITING</em></div>
+              <div class="map-row" data-map-row>
+                <span>Results + Answer Point Checklist</span>
+                <i></i>
+                <b>合并列 · 答复</b>
+              </div>
+              <div class="map-row" data-map-row>
+                <span>Task ID</span>
+                <i></i>
+                <b>自定义输出列</b>
+              </div>
+              <div class="map-row" data-map-row>
+                <span>Domain / Occupation</span>
+                <i></i>
+                <b>语义分析输入</b>
+              </div>
+              <div class="map-foot">不映射列写入 source_metadata，不进入标准主表</div>
+            </section>
+            <section class="sim-card">
+              <div class="sim-card-head"><span>AGENT SEMANTIC MAP</span><em id="semanticStatus">WAITING</em></div>
+              <div class="semantic-grid">
+                <div><b id="semDomainFamily">—</b><span>领域族</span></div>
+                <div><b id="semDomainCluster">—</b><span>领域簇</span></div>
+                <div><b id="semProfessionFamily">—</b><span>职业族</span></div>
+                <div><b id="semProfessionCluster">—</b><span>职业簇</span></div>
+              </div>
+              <div class="semantic-note"><span>跨层语义关系</span><b id="semRelations">—</b></div>
+              <div class="semantic-note"><span>同名人员角色</span><b id="semRoles">—</b></div>
+            </section>
+          </div>
+          <section class="sim-card">
+            <div class="sim-card-head"><span>VERIFICATION GATE</span><em id="verifyStatus">0 / 4</em></div>
+            <div class="check-list">
+              <div data-intake-check><span>表头与 13 列标准字段</span><b>PENDING</b></div>
+              <div data-intake-check><span>每条任务一个 Excel + 一个 ZIP</span><b>PENDING</b></div>
+              <div data-intake-check><span>编号、Prompt、答复逐条一致</span><b>PENDING</b></div>
+              <div data-intake-check><span>附件 SHA-256 与源文件一致</span><b>PENDING</b></div>
+            </div>
+          </section>
+        </div>
+      </article>
+    </section>
+
+    <section class="metrics module-view" id="reviewMetrics" aria-label="回查统计" hidden>
+      <div class="metric running"><div class="metric-label">FEEDBACK</div><div class="metric-value" id="reviewFeedbackCount">5</div></div>
+      <div class="metric"><div class="metric-label">TARGET IDS</div><div class="metric-value" id="reviewTargetCount">5</div></div>
+      <div class="metric success"><div class="metric-label">EVIDENCE</div><div class="metric-value" id="reviewEvidenceCount">0</div></div>
+      <div class="metric"><div class="metric-label">DELIVERED</div><div class="metric-value" id="reviewDelivered">WAIT</div></div>
+    </section>
+
+    <section class="workbench module-view" id="reviewWorkbench" hidden>
+      <article class="panel">
+        <div class="head">
+          <div><h2>问题回查</h2></div>
+          <span class="state" id="reviewState">READY</span>
+        </div>
+        <div class="setup">
+          <div class="mode-switch review-mode-switch" role="tablist" aria-label="回查模式">
+            <button class="mode-option active" data-review-mode="result" type="button"><strong>结果回查</strong></button>
+            <button class="mode-option" data-review-mode="source" type="button"><strong>原始数据</strong></button>
+            <button class="mode-option" data-review-mode="precision" type="button"><strong>精准复查</strong></button>
+          </div>
+          <div class="field"><label for="reviewFeedback">客户反馈</label><input id="reviewFeedback" value="016 引用越界 · 020 附件缺失 · 026 换算争议 · 031 问题码重叠 · 047 跨样本引用" readonly></div>
+          <div class="field"><label for="reviewQuestion">回查问题</label><input id="reviewQuestion" value="客户反馈问题是否已在质检结果中覆盖？" readonly></div>
+          <div class="field"><label for="reviewPath" id="reviewPathLabel">质检结果文件夹</label><div class="line"><input id="reviewPath" value="FlowCrew-问题回查汇总/" readonly><button class="small" data-demo-pick>选择</button></div></div>
+          <div class="field" id="reviewTargetField" hidden><label for="reviewTargets">目标编号</label><input id="reviewTargets" value="016 / 020 / 026 / 031 / 047" readonly></div>
+          <div class="agent-box">
+            <div class="agent-top"><div><div class="agent-name">回查 Agent</div><div class="agent-desc">复用 FlowCrew 当前 API 连接</div></div><span class="valid">READY</span></div>
+          </div>
+          <div class="notice show" id="reviewNotice" role="status">选择回查模式并读取证据</div>
+          <button class="primary" id="reviewRun">执行结果回查</button>
+          <div class="secondary-row">
+            <button id="reviewSummaryButton">汇总当前队列</button>
+            <button data-demo-pick>回查 Skill</button>
+            <button id="reviewResetButton">重置</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel sim-panel">
+        <div class="head">
+          <div><h2>EVIDENCE REVIEW</h2></div>
+          <span class="state" id="reviewPipelineState">IDLE</span>
+        </div>
+        <div class="sim-body">
+          <div class="stage-track">
+            <div class="track-step" data-review-step="0"><span>01</span><b>解析反馈</b><small>提取回查问题</small></div>
+            <div class="track-step" data-review-step="1"><span>02</span><b>定位目标</b><small>编号 / 结果目录</small></div>
+            <div class="track-step" data-review-step="2"><span>03</span><b>读取证据</b><small>只读目标材料</small></div>
+            <div class="track-step" data-review-step="3"><span>04</span><b>交叉核对</b><small>结论与原文对齐</small></div>
+            <div class="track-step" data-review-step="4"><span>05</span><b>交付汇总</b><small>覆盖 / 缺口 / 证据</small></div>
+          </div>
+          <div class="target-strip"><span>EXTRACTED TARGETS</span><div id="reviewTargetsView"><code>016</code><code>020</code><code>026</code><code>031</code><code>047</code></div></div>
+          <div class="sim-grid review-grid">
+            <section class="sim-card">
+              <div class="sim-card-head"><span>CUSTOMER FEEDBACK</span><em>5 ITEMS</em></div>
+              <div class="feedback-list">
+                <div><code>016</code><span>引用附件第 5 页，但附件仅 3 页，质检仍判“引用有效”</span></div>
+                <div><code>020</code><span>主表声明 4 个附件，ZIP 只有 3 个，质疑质检漏判</span></div>
+                <div><code>026</code><span>质疑 124.86 万元换算与明细合计不一致</span></div>
+                <div><code>031</code><span>同一问题被写成 D-06 与 D-12，要求归并复核</span></div>
+                <div><code>047</code><span>质检引用来自其他样本的附件，疑似跨案污染</span></div>
+              </div>
+            </section>
+            <section class="sim-card">
+              <div class="sim-card-head"><span>REVIEW FINDINGS</span><em id="findingStatus">WAITING</em></div>
+              <div class="finding-list" id="reviewFindings">
+                <div class="finding-empty">等待回查运行</div>
+              </div>
+            </section>
+          </div>
+          <section class="sim-card summary-card" id="reviewSummaryBox" hidden>
+            <div class="sim-card-head"><span>QUEUE RECONCILIATION</span><em>VERIFIED FIRST</em></div>
+            <div class="summary-grid">
+              <div><b>22</b><span>verified 正式结果</span></div>
+              <div><b>+2</b><span>Attention 补齐缺失编号</span></div>
+              <div><b>24</b><span>汇总交付总数</span></div>
+              <div><b>0</b><span>冲突覆盖 / 排除</span></div>
+            </div>
+            <div class="summary-path">FlowCrew-问题回查汇总/编号_姓名/质检结果.xlsx</div>
+          </section>
+        </div>
+      </article>
+    </section>
+
+    <footer class="site-footer">
+      <span class="footer-credit" id="footerCredit" data-creator="周隆鑫">Created By <b>周隆鑫</b></span>
+      <span>MULTI-AGENT · AUTOMATED PIPELINE · DEMO DATA</span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="provenance" aria-hidden="true">Created By 周隆鑫 · QA-OCEAN-ZLX-20261104-0/1</div>
+
+  <script type="module">
+    import { OceanEngine } from "../assets/ocean/engine.js";
+
+    const ocean = new OceanEngine(document.getElementById("ocean"), [
+      { kind: "classic", size: 1 },
+      { kind: "hammerhead", size: 0.72 },
+      { kind: "mako", size: 0.58 }
+    ]);
+
+    const NAMES = [
+      "17_Atlas Retail", "23_Northwind Goods", "31_Lumen Supply", "08_Harbor & Co.",
+      "42_Meridian Foods", "05_Oakline Studio", "66_Pinecrest Labs", "12_Blueyard Home",
+      "29_Cobalt Works", "37_Silverbrook", "54_Scarlett Hall", "19_Fernway Market",
+      "03_Aurora Depot", "48_Tidewater Co.", "26_Granite Peak", "71_Eastwind Trading",
+      "14_Maple Ridge", "58_Northstar Kids", "33_Verdant Supply", "09_Sunfield Home",
+      "61_Camila Ferreira", "44_Redwood Goods", "72_Fjord & Field", "16_Marlow Retail"
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const rowsEl = $("rows");
+    const logEl = $("logBody");
+
+    const state = {
+      mode: "normal",
+      concurrency: 8,
+      effective: 8,
+      speed: 12,
+      status: "idle",
+      clock: 0,
+      tasks: [],
+      spawned: 0,
+      lastTs: 0,
+      fired429: false,
+      cooldownUntil: 0,
+      retryRound: 0,
+      force429: false,
+      autoRetry: false
+    };
+
+    const fmt = (seconds) => {
+      const s = Math.max(0, Math.floor(seconds));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
+
+    function buildTasks() {
+      return NAMES.map((name, i) => {
+        const attention = (i * 7 + 3) % 11 === 0;
+        return {
+          id: i + 1,
+          name,
+          checks: 12 + (i * 5) % 24,
+          issues: (i * 3) % 5,
+          duration: 52 + (i * 37) % 58,
+          elapsed: 0,
+          phase: "queued",
+          outcome: attention ? "attention" : "success",
+          agent: null,
+          startedAt: 0,
+          retried: false
+        };
+      });
+    }
+
+    function resetTasks({ log = false } = {}) {
+      state.tasks = buildTasks();
+      state.clock = 0;
+      state.spawned = 0;
+      state.fired429 = false;
+      state.force429 = false;
+      state.autoRetry = false;
+      state.cooldownUntil = 0;
+      state.retryRound = 0;
+      state.effective = state.concurrency;
+      state.status = "idle";
+      rowsEl.innerHTML = "";
+      logEl.innerHTML = "";
+      for (const task of state.tasks) rowsEl.appendChild(makeRow(task));
+      $("logHint").textContent = "等待开始";
+      if (log) addLog("info", `扫描完成 · ${state.tasks.length} 条数据待处理`);
+      render();
+    }
+
+    function makeRow(task) {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.id = `row-${task.id}`;
+      row.innerHTML = `
+        <span class="idx">${String(task.id).padStart(2, "0")}</span>
+        <span class="name"><b>${task.name}</b><span class="bar"><i></i></span></span>
+        <span><span class="chip">等待</span></span>
+        <span class="time">--:--</span>
+        <span class="result">—</span>`;
+      task.el = {
+        row,
+        chip: row.querySelector(".chip"),
+        bar: row.querySelector(".bar i"),
+        time: row.querySelector(".time"),
+        result: row.querySelector(".result")
+      };
+      return row;
+    }
+
+    const PHASE_CHIP = {
+      queued: ["", "等待"],
+      running: ["running", "运行"],
+      verifying: ["verifying", "复核"],
+      success: ["success", "完成"],
+      attention: ["attention", "Attention"]
+    };
+
+    function effectiveDuration(task) {
+      return task.duration * (state.mode === "expert" && !task.retried ? 1.18 : 1);
+    }
+
+    function updateRow(task) {
+      const el = task.el;
+      if (!el) return;
+      const rowClass = `row ${task.phase}`;
+      if (el.row.className !== rowClass) el.row.className = rowClass;
+      const [cls, label] = PHASE_CHIP[task.phase] || PHASE_CHIP.queued;
+      if (el.chip.className !== `chip ${cls}`) el.chip.className = `chip ${cls}`;
+      if (el.chip.textContent !== label) el.chip.textContent = label;
+      const pct = Math.min(1, task.elapsed / effectiveDuration(task));
+      el.bar.style.width = `${pct * 100}%`;
+      const timeText = task.phase === "queued" ? "--:--" : fmt(task.elapsed);
+      if (el.time.textContent !== timeText) el.time.textContent = timeText;
+      const result = el.result;
+      if (task.phase === "success") {
+        if (result.className !== "result ok") result.className = "result ok";
+        const text = task.issues ? `${task.issues} 项问题` : "通过";
+        if (result.textContent !== text) result.textContent = text;
+      } else if (task.phase === "attention") {
+        if (result.className !== "result bad") result.className = "result bad";
+        const text = task.retried ? "仍未通过" : "已归档";
+        if (result.textContent !== text) result.textContent = text;
+      } else {
+        if (result.className !== "result") result.className = "result";
+        const text = task.phase === "verifying" ? "召回中" : "—";
+        if (result.textContent !== text) result.textContent = text;
+      }
+    }
+
+    function addLog(level, text) {
+      const line = document.createElement("div");
+      line.className = `log-line ${level}`;
+      const stamp = `T+${fmt(state.clock)}`;
+      line.innerHTML = `<time>${stamp}</time><span>${text}</span>`;
+      logEl.appendChild(line);
+      while (logEl.children.length > 80) logEl.removeChild(logEl.firstChild);
+      logEl.scrollTop = logEl.scrollHeight;
+      $("logHint").textContent = `T+${fmt(state.clock)}`;
+    }
+
+    function counts() {
+      const c = { running: 0, queued: 0, success: 0, attention: 0, done: 0 };
+      for (const t of state.tasks) {
+        if (t.phase === "running" || t.phase === "verifying") c.running++;
+        else if (t.phase === "queued") c.queued++;
+        else if (t.phase === "success") c.success++;
+        else if (t.phase === "attention") c.attention++;
+        if (t.phase === "success" || t.phase === "attention") c.done++;
+      }
+      return c;
+    }
+
+    function render() {
+      const c = counts();
+      $("metricRunning").textContent = c.running;
+      $("metricQueued").textContent = c.queued;
+      $("metricSuccess").textContent = c.success;
+      $("metricAttention").textContent = c.attention;
+      $("queueState").textContent = `${c.done} / ${state.tasks.length}`;
+      for (const t of state.tasks) updateRow(t);
+
+      const badge = $("batchBadge");
+      badge.className = `state ${state.status === "paused" ? "paused" : state.status === "running" ? "running" : state.status === "done" ? "done" : ""}`;
+      badge.textContent = state.status === "paused" ? "PAUSED" : state.status === "running" ? "RUNNING" : state.status === "done" ? "DONE" : "IDLE";
+
+      const modeLabel = state.mode === "expert" ? "专家模式" : "普通模式";
+      const start = $("startButton");
+      if (state.status === "running") {
+        start.textContent = `${modeLabel}运行中`;
+        start.disabled = true;
+      } else if (state.status === "paused") {
+        start.textContent = "已暂停 · 点击下方继续";
+        start.disabled = true;
+      } else if (state.status === "done") {
+        start.textContent = c.attention ? `重试 ${c.attention} 条 Attention` : "重新验收";
+        start.disabled = false;
+      } else {
+        start.textContent = `开始 ${state.concurrency} 路运行`;
+        start.disabled = false;
+      }
+
+      $("pauseButton").disabled = state.status !== "running" && state.status !== "paused";
+      $("pauseButton").textContent = state.status === "paused" ? "继续" : "暂停";
+      $("scanButton").disabled = state.status !== "idle";
+      $("scanButton").textContent = "扫描预览";
+      $("queueTitle").textContent = "任务队列";
+
+      $("flowQueue").textContent = c.queued;
+      $("flowRunning").textContent = c.running;
+      $("flowSpawned").textContent = state.spawned;
+      $("flowVerify").textContent = state.tasks.filter((t) => t.phase === "verifying").length;
+      $("flowDone").textContent = c.success + c.attention;
+      const flowActive = (id, on) => $(id).closest(".flow-node").classList.toggle("active", on);
+      flowActive("flowQueue", c.queued > 0 && state.status !== "done");
+      flowActive("flowRunning", c.running > 0);
+      flowActive("flowSpawned", state.status === "running");
+      flowActive("flowVerify", state.tasks.some((t) => t.phase === "verifying"));
+      flowActive("flowDone", c.done > 0);
+    }
+
+    function setNotice(text, tone = "") {
+      const node = $("notice");
+      node.textContent = text;
+      node.className = `notice ${text ? "show" : ""} ${tone}`;
+    }
+
+    let toastTimer = 0;
+    function toast(text, ms = 2600) {
+      const node = $("toast");
+      node.textContent = text;
+      node.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => node.classList.remove("show"), ms);
+    }
+
+    function start() {
+      if (state.status === "running" || state.status === "paused") return;
+      if (state.status === "done") {
+        const c = counts();
+        if (c.attention) { retryAttention(); return; }
+        toast("全部任务已通过，重新验收完成。");
+        addLog("ok", "重新验收完成 · 24 / 24 通过");
+        return;
+      }
+      state.concurrency = clamp(Number($("concurrency").value) || 8, 1, 10);
+      state.effective = state.concurrency;
+      state.status = "running";
+      setNotice("");
+      $("logHint").textContent = "运行中";
+      addLog("info", `${state.mode === "expert" ? "专家模式" : "普通模式"}启动 · ${state.concurrency} 路并行 · 超时 40 分钟`);
+      render();
+    }
+
+    function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
+
+    function pauseToggle() {
+      if (state.status === "running") {
+        state.status = "paused";
+        addLog("warn", "队列已暂停 · 运行中的 Agent 保持不动");
+        toast("已暂停，点击“继续”恢复。");
+      } else if (state.status === "paused") {
+        state.status = "running";
+        addLog("ok", "队列已继续");
+        toast("继续运行。");
+      }
+      render();
+    }
+
+    function retryAttention() {
+      const list = state.tasks.filter((t) => t.phase === "attention");
+      if (!list.length) return;
+      state.retryRound++;
+      for (const t of list) {
+        t.phase = "queued";
+        t.elapsed = 0;
+        t.duration = Math.max(24, Math.round(t.duration * 0.55));
+        t.retried = true;
+        t.outcome = state.retryRound === 1 && list.indexOf(t) === 0 ? "success" : (list.indexOf(t) === 1 ? "attention" : "success");
+      }
+      state.status = "running";
+      state.spawned = 0;
+      addLog("info", `重试 Attention · ${list.length} 条 · 沿用原 Skill 与附件`);
+      toast(`开始重试 ${list.length} 条 Attention 数据。`);
+      render();
+    }
+
+    function scanAction() {
+      if (state.status !== "idle") return;
+      resetTasks({ log: true });
+      toast("扫描完成，24 条数据已进入队列。");
+    }
+
+    function reset() {
+      resetTasks();
+      addLog("info", "队列已清空");
+      setNotice("");
+      toast("队列已重置。");
+    }
+
+    function setMode(mode) {
+      if (state.status === "running" || state.status === "paused") {
+        toast("运行中不能切换模式，请先重置队列。");
+        return;
+      }
+      state.mode = mode;
+      document.body.classList.toggle("expert", mode === "expert");
+      ocean.setTheme(mode === "expert" ? "expert" : "dark");
+      for (const btn of document.querySelectorAll(".mode-option")) {
+        const on = btn.dataset.mode === mode;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-selected", String(on));
+      }
+      setNotice("");
+      addLog("info", mode === "expert" ? "切换至专家模式 · 主审 + 召回复核" : "切换至普通模式 · 并行主审");
+      render();
+    }
+
+    function dispatch() {
+      if (state.status !== "running") return;
+      const running = state.tasks.filter((t) => t.phase === "running" || t.phase === "verifying").length;
+      let slots = state.effective - running;
+      if (slots <= 0) return;
+      for (const task of state.tasks) {
+        if (slots <= 0) break;
+        if (task.phase !== "queued") continue;
+        task.phase = "running";
+        task.startedAt = state.clock;
+        task.elapsed = 0;
+        task.agent = `A${String(++state.spawned).padStart(2, "0")}`;
+        addLog("info", `${task.agent} 启动 · ${task.name}`);
+        slots--;
+      }
+    }
+
+    function finish(task) {
+      if (task.outcome === "attention") {
+        task.phase = "attention";
+        addLog("bad", `${task.agent} 失败 · ${task.name} → Attention`);
+      } else {
+        task.phase = "success";
+        addLog("ok", `${task.agent} 完成 · ${task.name} · ${task.checks} 项核对 / ${task.issues} 项问题`);
+      }
+      task.agent = null;
+    }
+
+    function maybe429() {
+      const threshold = state.force429 ? 6 : 95;
+      if (state.fired429 || state.concurrency < 2 || state.clock < threshold) return;
+      state.fired429 = true;
+      state.force429 = false;
+      state.cooldownUntil = state.clock + 26;
+      state.effective = 1;
+      setNotice(`429 · 触发速率限制，并行 ${state.concurrency} → 1，冷却 26 秒后自动恢复。`, "warn");
+      addLog("warn", `429 Too Many Requests · 并行 ${state.concurrency} → 1`);
+      toast("429 · 自动降频到 1 路，冷却后恢复。");
+    }
+
+    function step(dt) {
+      state.clock += dt;
+      if (state.fired429 && state.clock > state.cooldownUntil && state.effective < state.concurrency) {
+        state.effective = state.concurrency;
+        setNotice("");
+        addLog("ok", `冷却结束 · 并行恢复至 ${state.concurrency}`);
+      }
+      maybe429();
+      dispatch();
+
+      for (const task of state.tasks) {
+        if (task.phase !== "running" && task.phase !== "verifying") continue;
+        task.elapsed += dt;
+        const ratio = task.elapsed / effectiveDuration(task);
+        if (state.mode === "expert" && !task.retried && ratio >= 0.76 && task.phase === "running") {
+          task.phase = "verifying";
+          addLog("info", `${task.agent} 主审完成 · ${task.name} 进入召回复核`);
+        }
+        if (ratio >= 1) finish(task);
+      }
+
+      const c = counts();
+      if (state.status === "running" && c.queued === 0 && c.running === 0) {
+        state.status = "done";
+        addLog("info", `本批结束 · 通过 ${c.success} · Attention ${c.attention}`);
+        if (c.attention) {
+          setNotice(`本批结束，${c.attention} 条进入 Attention，可按原进度继续。`, "warn");
+          toast(`${c.attention} 条进入 Attention，点击“重试 Attention”从断点继续。`, 3600);
+        } else {
+          setNotice("本批全部通过。", "");
+          toast("本批全部通过。");
+        }
+        if (state.autoRetry && c.attention) {
+          state.autoRetry = false;
+          setTimeout(() => {
+            if (state.status === "done") {
+              addLog("warn", "断点恢复 · 自动重试 Attention");
+              retryAttention();
+            }
+          }, 1400);
+        }
+      }
+    }
+
+    let lastRender = 0;
+    function frame(ts) {
+      if (!state.lastTs) state.lastTs = ts;
+      const dtReal = Math.min(0.2, (ts - state.lastTs) / 1000);
+      state.lastTs = ts;
+      if (state.status === "running") step(dtReal * state.speed);
+      if (ts - lastRender > 80) {
+        lastRender = ts;
+        render();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    $("startButton").addEventListener("click", start);
+    $("pauseButton").addEventListener("click", pauseToggle);
+    $("scanButton").addEventListener("click", scanAction);
+    $("resetButton").addEventListener("click", reset);
+    for (const btn of document.querySelectorAll("[data-mode]")) {
+      btn.addEventListener("click", () => setMode(btn.dataset.mode));
+    }
+    for (const btn of document.querySelectorAll("[data-speed]")) {
+      btn.addEventListener("click", () => {
+        state.speed = Number(btn.dataset.speed);
+        document.querySelectorAll("[data-speed]").forEach((b) => b.classList.toggle("active", b === btn));
+      });
+    }
+    $("concurrency").addEventListener("change", () => {
+      state.concurrency = clamp(Number($("concurrency").value) || 8, 1, 10);
+      $("concurrency").value = state.concurrency;
+      if (state.status !== "running") state.effective = state.concurrency;
+      render();
+    });
+    for (const btn of document.querySelectorAll("[data-pick], [data-demo-pick]")) {
+      btn.addEventListener("click", () => toast("演示页不读取本地文件，路径已预填示例。"));
+    }
+
+    function runScenario(name) {
+      resetTasks();
+      setNotice("");
+      document.querySelectorAll("[data-scenario]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.scenario === name);
+      });
+      const setConc = (n) => {
+        state.concurrency = clamp(n, 1, 10);
+        $("concurrency").value = state.concurrency;
+        state.effective = state.concurrency;
+      };
+      if (name === "expert") {
+        setMode("expert");
+        setConc(2);
+        addLog("info", "场景 · 专家模式 · 每条数据 2 Agent 主审 + 复核流水线");
+      } else if (name === "429") {
+        setMode("normal");
+        setConc(6);
+        state.force429 = true;
+        addLog("warn", "场景 · 429 自适应降频 · 冷却后自动恢复");
+      } else if (name === "recover") {
+        setMode("normal");
+        setConc(6);
+        state.autoRetry = true;
+        state.tasks.slice(0, 5).forEach((task) => { task.outcome = "attention"; });
+        addLog("warn", "场景 · 断点恢复 · Attention 归档后自动重试");
+      } else {
+        setMode("normal");
+        setConc(8);
+        addLog("info", "场景 · 普通模式 · 8 路独立 Agent 并行");
+      }
+      start();
+    }
+
+    for (const btn of document.querySelectorAll("[data-scenario]")) {
+      btn.addEventListener("click", () => runScenario(btn.dataset.scenario));
+    }
+
+    /* ---------- module switcher ---------- */
+    function showModule(name) {
+      document.querySelectorAll(".module-tab").forEach((btn) => {
+        const on = btn.dataset.module === name;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-selected", String(on));
+      });
+      document.querySelectorAll(".qc-view").forEach((node) => { node.hidden = name !== "qc"; });
+      $("intakeMetrics").hidden = name !== "intake";
+      $("intakeWorkbench").hidden = name !== "intake";
+      $("reviewMetrics").hidden = name !== "review";
+      $("reviewWorkbench").hidden = name !== "review";
+    }
+    document.querySelectorAll(".module-tab").forEach((btn) => {
+      btn.addEventListener("click", () => showModule(btn.dataset.module));
+    });
+
+    /* ---------- intake module ---------- */
+    const INTAKE_TOTAL = 5;
+    let intakeCursor = 0;
+    let intakeTimer = 0;
+    const intakeSteps = [...document.querySelectorAll("[data-intake-step]")];
+    const intakeChecks = [...document.querySelectorAll("[data-intake-check]")];
+
+    function paintIntakeSteps() {
+      intakeSteps.forEach((step, index) => {
+        step.classList.toggle("done", index < intakeCursor);
+        step.classList.toggle("active", index === intakeCursor && intakeCursor < INTAKE_TOTAL);
+      });
+    }
+
+    function resetIntake() {
+      clearInterval(intakeTimer);
+      intakeTimer = 0;
+      intakeCursor = 0;
+      paintIntakeSteps();
+      $("intakeRows").textContent = "0";
+      $("intakeFields").textContent = "0";
+      $("intakeTasks").textContent = "0";
+      $("intakeGate").textContent = "WAIT";
+      $("intakeState").textContent = "READY";
+      $("intakeState").className = "state";
+      $("intakePipelineState").textContent = "IDLE";
+      $("intakePipelineState").className = "state";
+      $("intakeNotice").textContent = "读取 → 映射 → 语义分析 → 切片 → 验收";
+      $("intakeNotice").className = "notice show";
+      $("intakeRun").disabled = false;
+      $("intakeRun").textContent = "执行切片与验收";
+      $("mapStatus").textContent = "WAITING";
+      $("semanticStatus").textContent = "WAITING";
+      $("verifyStatus").textContent = "0 / 4";
+      document.querySelectorAll("[data-map-row]").forEach((row) => row.classList.remove("on"));
+      ["semDomainFamily", "semDomainCluster", "semProfessionFamily", "semProfessionCluster", "semRelations", "semRoles"]
+        .forEach((id) => { $(id).textContent = "—"; });
+      intakeChecks.forEach((row) => {
+        row.classList.remove("ok");
+        row.querySelector("b").textContent = "PENDING";
+      });
+    }
+
+    function applyIntakeStep(index) {
+      if (index === 0) {
+        $("intakeRows").textContent = "50";
+        $("intakeNotice").textContent = "读取 3 个工作表，按并集表头合并 50 条有效记录，忽略表尾残缺行。";
+      } else if (index === 1) {
+        $("intakeFields").textContent = "13";
+        document.querySelectorAll("[data-map-row]").forEach((row) => row.classList.add("on"));
+        $("mapStatus").textContent = "MAPPED";
+        $("intakeNotice").textContent = "标准字段映射完成；合并列与自定义输出列不改变 13 列核心契约。";
+      } else if (index === 2) {
+        $("semDomainFamily").textContent = "9";
+        $("semDomainCluster").textContent = "50";
+        $("semProfessionFamily").textContent = "11";
+        $("semProfessionCluster").textContent = "49";
+        $("semRelations").textContent = "36 条";
+        $("semRoles").textContent = "19 / 8 / 3 / 0";
+        $("semanticStatus").textContent = "ANALYZED";
+        $("intakeNotice").textContent = "Agent 完成领域—职业层级与跨层语义关系分析，结果写入分析看板。";
+      } else if (index === 3) {
+        $("intakeTasks").textContent = "50";
+        $("intakeNotice").textContent = "按“编号_姓名”生成 50 个任务目录，每个目录写入一个标准 Excel 和一个附件 ZIP。";
+      } else if (index === 4) {
+        intakeChecks.forEach((row) => {
+          row.classList.add("ok");
+          row.querySelector("b").textContent = "PASS";
+        });
+        $("verifyStatus").textContent = "4 / 4";
+        $("intakeGate").textContent = "PASS";
+      }
+    }
+
+    function intakeAdvance() {
+      if (intakeCursor >= INTAKE_TOTAL) return false;
+      const index = intakeCursor;
+      intakeCursor += 1;
+      applyIntakeStep(index);
+      paintIntakeSteps();
+      if (intakeCursor >= INTAKE_TOTAL) {
+        clearInterval(intakeTimer);
+        intakeTimer = 0;
+        $("intakeState").textContent = "COMPLETE";
+        $("intakeState").className = "state success";
+        $("intakePipelineState").textContent = "VERIFIED";
+        $("intakePipelineState").className = "state done";
+        $("intakeNotice").textContent = "验收通过：50 个标准 Excel + 50 个 ZIP，编号、字段与 SHA-256 全部一致。";
+        $("intakeRun").textContent = "验收通过";
+        toast("数据切片完成，50 个任务包已通过完整性验收。");
+        return false;
+      }
+      return true;
+    }
+
+    function runIntake() {
+      resetIntake();
+      $("intakeRun").disabled = true;
+      $("intakeRun").textContent = "切片运行中";
+      $("intakeState").textContent = "RUNNING";
+      $("intakeState").className = "state running";
+      $("intakePipelineState").textContent = "RUNNING";
+      $("intakePipelineState").className = "state running";
+      intakeAdvance();
+      intakeTimer = setInterval(() => {
+        if (!intakeAdvance()) clearInterval(intakeTimer);
+      }, 620);
+    }
+
+    $("intakeRun").addEventListener("click", runIntake);
+    $("intakeStepButton").addEventListener("click", () => {
+      clearInterval(intakeTimer);
+      intakeTimer = 0;
+      if (intakeCursor === 0) {
+        $("intakeState").textContent = "STEP";
+        $("intakeState").className = "state running";
+        $("intakePipelineState").textContent = "STEP";
+        $("intakePipelineState").className = "state running";
+        $("intakeRun").disabled = true;
+      }
+      intakeAdvance();
+    });
+    $("intakeResetButton").addEventListener("click", resetIntake);
+    resetIntake();
+
+    /* ---------- review module ---------- */
+    const REVIEW_MODES = {
+      result: {
+        button: "执行结果回查",
+        question: "客户反馈问题是否已在质检结果中覆盖？",
+        pathLabel: "质检结果文件夹",
+        path: "FlowCrew-问题回查汇总/",
+        notice: "读取 verified 质检结果与 Attention 文件，逐项核对 5 类客户反馈与已有结论",
+        done: "结果回查完成：3 条闭环、1 条问题码映射冲突需合并、1 条需补证。",
+        delivered: "4 / 5",
+        findings: [
+          { id: "016", title: "已覆盖 · 引用页码越界", detail: "匹配 D-12：附件页数与引用页码不一致。", status: "MATCHED", gap: false },
+          { id: "020", title: "已覆盖 · 声明附件缺失", detail: "匹配 B-09：声明 4 个附件，manifest 只有 3 个。", status: "MATCHED", gap: false },
+          { id: "026", title: "部分覆盖 · 缺少换算证据链", detail: "数值虽正确，但未记录单位归一、重算与舍入过程。", status: "PARTIAL", gap: true },
+          { id: "031", title: "映射冲突 · 两个问题码语义重叠", detail: "D-06 与 D-12 指向同一证据，需按 Skill 口径归并与去重。", status: "MERGE", gap: true },
+          { id: "047", title: "已覆盖 · 跨样本引用污染", detail: "匹配 D-11：引用来源属于其他样本的附件。", status: "MATCHED", gap: false }
+        ]
+      },
+      source: {
+        button: "执行原始数据回查",
+        question: "客户反馈问题能否在原始材料中复现？",
+        pathLabel: "原始数据文件夹",
+        path: "batch2/编号_姓名/",
+        notice: "回到原始主表、答复与附件中重新计算与核验，不直接采信已有结论或客户判断。",
+        done: "原始数据回查完成：3 条确证、1 条排除误判、1 条问题归并待确认。",
+        delivered: "4 / 5",
+        findings: [
+          { id: "016", title: "已复现 · 页码无法定位", detail: "附件仅 3 页，答复引用第 5 页，原文不存在。", status: "REPRODUCED", gap: false },
+          { id: "020", title: "已复现 · 声明与文件清单冲突", detail: "主表声明 4 个附件，原始 ZIP 仅检出 3 个，缺失 1 个。", status: "REPRODUCED", gap: false },
+          { id: "026", title: "已排除 · 数值换算正确", detail: "重算 38 行明细为 1,284,600 元；124.86 万元与舍入规则一致，反馈不成立。", status: "DISMISSED", gap: false },
+          { id: "031", title: "待归并 · 两码指向同一证据", detail: "D-06 与 D-12 均引用同一页码缺失证据，需按 Skill 口径合并。", status: "REVIEW", gap: true },
+          { id: "047", title: "已复现 · 跨样本证据污染", detail: "evidence provenance 指向 KW-B-014，不应进入当前样本取证闭包。", status: "REPRODUCED", gap: false }
+        ]
+      },
+      precision: {
+        button: "执行精准复查",
+        question: "只读取反馈目标编号对应的主表、答复和附件。",
+        pathLabel: "复查文件包",
+        path: "customer-feedback-package.zip",
+        notice: "从反馈提取 5 个目标编号，只解压对应目录；限制读取边界，避免跨案污染。",
+        done: "精准复查完成：只读取 5 个目标目录，3 条确证、1 条排除误判、1 条待归并。",
+        delivered: "4 / 5",
+        findings: [
+          { id: "016", title: "目标隔离 · 页码引用失败", detail: "仅读取 016_* 目录，证据闭包定位到答复与附件页数。", status: "CONFIRMED", gap: false },
+          { id: "020", title: "目标隔离 · 附件缺失", detail: "仅读取 020_* 目录，主表声明与 ZIP 清单不一致。", status: "CONFIRMED", gap: false },
+          { id: "026", title: "目标隔离 · 排除数值误判", detail: "仅读取 026_* 目录，明细重算与万元换算一致，反馈不成立。", status: "DISMISSED", gap: false },
+          { id: "031", title: "目标隔离 · 问题码重叠", detail: "仅读取 031_* 目录，D-06 与 D-12 引用同一证据，需合并。", status: "REVIEW", gap: true },
+          { id: "047", title: "目标隔离 · provenance 失败", detail: "仅读取 047_* 与目标附件，来源样本 ID 与当前样本不一致。", status: "CONFIRMED", gap: false }
+        ]
+      }
+    };
+    const REVIEW_TOTAL = 5;
+    let reviewMode = "result";
+    let reviewCursor = 0;
+    let reviewTimer = 0;
+    const reviewSteps = [...document.querySelectorAll("[data-review-step]")];
+
+    function paintReviewSteps() {
+      reviewSteps.forEach((step, index) => {
+        step.classList.toggle("done", index < reviewCursor);
+        step.classList.toggle("active", index === reviewCursor && reviewCursor < REVIEW_TOTAL);
+      });
+    }
+
+    function resetReview() {
+      clearInterval(reviewTimer);
+      reviewTimer = 0;
+      reviewCursor = 0;
+      paintReviewSteps();
+      const config = REVIEW_MODES[reviewMode];
+      $("reviewFeedbackCount").textContent = "5";
+      $("reviewTargetCount").textContent = "5";
+      $("reviewEvidenceCount").textContent = "0";
+      $("reviewDelivered").textContent = "WAIT";
+      $("reviewState").textContent = "READY";
+      $("reviewState").className = "state";
+      $("reviewPipelineState").textContent = "IDLE";
+      $("reviewPipelineState").className = "state";
+      $("reviewNotice").textContent = config.notice;
+      $("findingStatus").textContent = "WAITING";
+      $("reviewFindings").innerHTML = '<div class="finding-empty">等待回查运行</div>';
+      $("reviewSummaryBox").hidden = true;
+      $("reviewRun").disabled = false;
+      $("reviewRun").textContent = config.button;
+    }
+
+    function setReviewMode(mode) {
+      reviewMode = mode;
+      const config = REVIEW_MODES[mode];
+      document.querySelectorAll("[data-review-mode]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.reviewMode === mode);
+      });
+      $("reviewQuestion").value = config.question;
+      $("reviewPathLabel").textContent = config.pathLabel;
+      $("reviewPath").value = config.path;
+      $("reviewTargetField").hidden = mode !== "precision";
+      resetReview();
+    }
+
+    function renderReviewFindings() {
+      const config = REVIEW_MODES[reviewMode];
+      $("reviewFindings").innerHTML = config.findings.map((item) => `
+        <div class="finding-row ${item.gap ? "gap" : ""}">
+          <code>${item.id}</code>
+          <div><b>${item.title}</b><span>${item.detail}</span></div>
+          <em>${item.status}</em>
+        </div>`).join("");
+      $("findingStatus").textContent = `${config.findings.length} FOUND`;
+    }
+
+    function applyReviewStep(index) {
+      const config = REVIEW_MODES[reviewMode];
+      if (index === 0) {
+        $("reviewNotice").textContent = "解析客户反馈，拆分出引用、附件、换算、归并与跨样本 5 类问题。";
+        $("findingStatus").textContent = "PARSING";
+      } else if (index === 1) {
+        $("reviewNotice").textContent = reviewMode === "precision"
+          ? "提取目标编号 016 / 020 / 026 / 031 / 047，只允许读取对应文件夹。"
+          : "按 5 条反馈定位结果目录或原始数据目录，并建立目标编号索引。";
+        $("findingStatus").textContent = "LOCATED";
+      } else if (index === 2) {
+        $("reviewEvidenceCount").textContent = "1";
+        $("reviewNotice").textContent = "读取主表、答复与附件证据，保留可追溯位置。";
+        $("findingStatus").textContent = "READING";
+      } else if (index === 3) {
+        $("reviewEvidenceCount").textContent = String(config.findings.length);
+        renderReviewFindings();
+        $("reviewNotice").textContent = "将客户反馈、已有结论与原始证据逐条交叉核对。";
+      } else if (index === 4) {
+        $("reviewDelivered").textContent = config.delivered;
+        $("reviewNotice").textContent = config.done;
+      }
+    }
+
+    function reviewAdvance() {
+      if (reviewCursor >= REVIEW_TOTAL) return false;
+      const index = reviewCursor;
+      reviewCursor += 1;
+      applyReviewStep(index);
+      paintReviewSteps();
+      if (reviewCursor >= REVIEW_TOTAL) {
+        clearInterval(reviewTimer);
+        reviewTimer = 0;
+        $("reviewState").textContent = "COMPLETE";
+        $("reviewState").className = "state success";
+        $("reviewPipelineState").textContent = "DELIVERED";
+        $("reviewPipelineState").className = "state done";
+        $("findingStatus").textContent = "COMPLETE";
+        $("reviewRun").disabled = true;
+        $("reviewRun").textContent = "回查完成";
+        toast("问题回查完成，已生成可追溯的证据对照。");
+        return false;
+      }
+      return true;
+    }
+
+    function runReview() {
+      resetReview();
+      $("reviewRun").disabled = true;
+      $("reviewRun").textContent = "回查运行中";
+      $("reviewState").textContent = "RUNNING";
+      $("reviewState").className = "state running";
+      $("reviewPipelineState").textContent = "RUNNING";
+      $("reviewPipelineState").className = "state running";
+      reviewAdvance();
+      reviewTimer = setInterval(() => {
+        if (!reviewAdvance()) clearInterval(reviewTimer);
+      }, 620);
+    }
+
+    document.querySelectorAll("[data-review-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => setReviewMode(btn.dataset.reviewMode));
+    });
+    $("reviewRun").addEventListener("click", runReview);
+    $("reviewResetButton").addEventListener("click", resetReview);
+    $("reviewSummaryButton").addEventListener("click", () => {
+      clearInterval(reviewTimer);
+      reviewTimer = 0;
+      $("reviewSummaryBox").hidden = false;
+      $("reviewNotice").textContent = "汇总当前队列：verified 永远优先，Attention 只补齐缺失编号，没有结果 Excel 的编号不纳入。";
+      $("reviewEvidenceCount").textContent = "24";
+      $("reviewDelivered").textContent = "24 / 24";
+      $("reviewState").textContent = "MERGED";
+      $("reviewState").className = "state success";
+      $("reviewPipelineState").textContent = "MERGED";
+      $("reviewPipelineState").className = "state done";
+      toast("结果汇总完成：22 条 verified + 2 条 Attention，共 24 条。");
+    });
+    setReviewMode("result");
+    showModule("qc");
+
+    resetTasks();
+    addLog("info", "演示数据已载入 · 24 条脱敏样本");
+    requestAnimationFrame(frame);
+
+    // 署名保护
+    const creatorName = "周隆鑫";
+    const restoreCredit = () => {
+      for (const id of ["creatorCredit", "footerCredit"]) {
+        const node = document.getElementById(id);
+        if (!node) continue;
+        const text = `Created By ${creatorName}`;
+        if (node.textContent !== text) node.textContent = text;
+        const style = getComputedStyle(node);
+        if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) {
+          node.style.setProperty("display", "inline-flex", "important");
+          node.style.setProperty("visibility", "visible", "important");
+          node.style.setProperty("opacity", "1", "important");
+        }
+      }
+    };
+    restoreCredit();
+    new MutationObserver(restoreCredit).observe(document.body, {
+      subtree: true, childList: true, characterData: true, attributes: true
+    });
+
+  </script>
+</body>
+</html>

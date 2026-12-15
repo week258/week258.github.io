@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="zh-CN" data-creator="周隆鑫" data-provenance-seal="QA-OCEAN-ZLX-20261104-0/1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="author" content="Created By 周隆鑫">
+  <meta name="copyright" content="Created By 周隆鑫 · QA-OCEAN-ZLX-20261104-0/1">
+  <meta name="description" content="Relyth 数据质检 Agent 交互演示：受限 ReAct、ToolGateway、EvidenceRegistry 与确定性评分。">
+  <meta name="theme-color" content="#ffffff">
+  <title>Relyth Agent Runtime · 周隆鑫</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Cpath d='M25 21c-3-1-5-3-6-6-2 1-5 1-7 3 2 0 4 1 5 3-2 1-5 1-8 0 3 2 8 3 12 2z' fill='%2398764a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/relyth-demo.css">
+  <!-- 防伪标识 Created By 周隆鑫 -->
+</head>
+<body data-creator="周隆鑫">
+  <div class="ambient-grid" aria-hidden="true"></div>
+  <canvas id="sharkCanvas" aria-hidden="true"></canvas>
+
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="../works/relyth.html">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span>
+          <strong class="brand-strong">Relyth</strong>
+          <small>RESTRICTED REACT REVIEW</small>
+        </span>
+      </a>
+      <span class="status-pill"><span class="status-dot"></span>LOCAL · DETERMINISTIC</span>
+      <div class="top-right">
+        <span class="creator">Created By <b>周隆鑫</b></span>
+        <a class="back" href="../works/relyth.html">返回作品</a>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">REACT / EVIDENCE / RECALCULATE</p>
+        <h1>让每一条数据，<br>经得起复核。</h1>
+        <p class="hero-sub">80 RULES · 8 READ-ONLY TOOLS · 56-STEP BUDGET · REFINED RESULT</p>
+      </div>
+      <div class="hero-index" aria-hidden="true"><span>02</span><i></i><span>AGENT RUNTIME</span></div>
+    </section>
+
+    <section class="pipeline" aria-label="执行管线">
+      <div class="stage" data-stage="ingest"><span class="n">01</span><b>INGEST</b><small>解压 / 解析 / 证据入库</small></div>
+      <div class="stage" data-stage="rules"><span class="n">02</span><b>RULES</b><small>80 项确定性检查</small></div>
+      <div class="stage" data-stage="react"><span class="n">03</span><b>REACT</b><small>受限多轮取证</small></div>
+      <div class="stage" data-stage="verify"><span class="n">04</span><b>VERIFY</b><small>Schema / 证据 / 硬信号</small></div>
+      <div class="stage" data-stage="score"><span class="n">05</span><b>SCORE</b><small>确定性评分</small></div>
+      <div class="stage" data-stage="export"><span class="n">06</span><b>EXPORT</b><small>精细化质检结果</small></div>
+    </section>
+
+    <main class="console">
+      <div class="col col-left">
+        <section class="card">
+          <header>RUN CONFIG <span id="runState">IDLE</span></header>
+          <div class="card-body">
+            <div class="scenario-tabs" role="tablist" aria-label="示例场景">
+              <button class="active" data-scenario="0" role="tab" aria-selected="true">字段与隐私</button>
+              <button data-scenario="1" role="tab" aria-selected="false">附件与引用</button>
+              <button data-scenario="2" role="tab" aria-selected="false">答复与证据</button>
+              <button data-scenario="3" role="tab" aria-selected="false">数值交叉验</button>
+              <button data-scenario="4" role="tab" aria-selected="false">误导性引用</button>
+            </div>
+            <h2 class="sample-title" id="sampleTitle">Knowledge Work · 样本 A</h2>
+            <p class="sample-sub" id="sampleSub">review_job / sample_id=KW-A-001</p>
+            <div class="spec" id="specRows">
+              <div><span>收集表</span><b>KnowledgeWork.xlsx</b></div>
+              <div><span>附件包</span><b>3 files · 128 chunks</b></div>
+              <div><span>规则切片</span><b>A-06 / C-14</b></div>
+              <div><span>模型后端</span><b>responses · deepseek</b></div>
+              <div><span>推理预算</span><b>56 steps · 12288 tok</b></div>
+            </div>
+            <div class="controls">
+              <button class="primary" id="runBtn">开始执行</button>
+              <button id="stepBtn">单步执行</button>
+              <button id="resetBtn">重置运行时</button>
+            </div>
+          </div>
+          <div class="metrics">
+            <div class="metric"><span>STEP</span><b id="mStep">0</b></div>
+            <div class="metric"><span>TOOL</span><b id="mTool">0</b></div>
+            <div class="metric"><span>EVIDENCE</span><b id="mEv">0</b></div>
+            <div class="metric"><span>TOKENS</span><b id="mTok">0</b></div>
+            <div class="metric"><span>RULES</span><b id="mRules">0/2</b></div>
+            <div class="metric"><span>BUDGET</span><b id="mBudget">0/56</b></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="col col-center">
+        <section class="card loop-card">
+          <header>REACT STATE MACHINE <span id="chunkLabel">CHUNK · A-06 / C-14</span></header>
+          <div class="loop">
+            <div class="node" data-node="model"><span>01</span><b>MODEL CALL</b></div>
+            <i class="link"></i>
+            <div class="node" data-node="validate"><span>02</span><b>VALIDATE</b></div>
+            <i class="link"></i>
+            <div class="node" data-node="tool"><span>03</span><b>TOOL RUN</b></div>
+            <i class="link"></i>
+            <div class="node" data-node="observe"><span>04</span><b>OBSERVE</b></div>
+            <i class="link"></i>
+            <div class="node" data-node="final"><span>05</span><b>FINAL JUDGE</b></div>
+            <i class="link"></i>
+            <div class="node" data-node="accept"><span>06</span><b>ACCEPT</b></div>
+          </div>
+          <div class="loop-meta">
+            <span>tool_choice=auto · response_format=json_schema</span>
+            <span>forced_final @ step 49</span>
+          </div>
+        </section>
+
+        <section class="card trace-card">
+          <header>EXECUTION TRACE <span id="traceMeta">0 EVENTS</span></header>
+          <div class="card-body">
+            <div class="trace" id="trace">
+              <div class="trace-empty" id="empty">等待运行时启动<br>THOUGHT → ACTION → OBSERVATION → SUBMIT_FINAL</div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="col col-right">
+        <section class="card">
+          <header>TOOL GATEWAY <span id="toolLatency">—</span></header>
+          <div class="card-body" id="toolDetail">
+            <div class="tool-empty">尚未调用工具<br>可用：list_files · list_sheets · search_text · read_evidence · read_cell_range · get_metadata · compare_file_name · request_human_review</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <header>EVIDENCE REGISTRY <span id="evMeta">0</span></header>
+          <div class="card-body">
+            <ul class="evidence-list" id="evidenceList">
+              <li class="evidence-empty">等待证据写入</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card verdict" id="verdict">
+          <header>DETERMINISTIC VERDICT</header>
+          <div class="verdict-body" id="verdictBody"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span>Created By <b>周隆鑫</b> · SIMULATED RUNTIME · NO REAL DATA</span>
+      <span>REACT · TOOLGATEWAY · EVIDENCE REGISTRY · DETERMINISTIC SCORING</span>
+    </footer>
+  </div>
+
+  <script src="../assets/relyth-shark.js" defer></script>
+  <script type="module">
+    const SCENARIOS = [
+      {
+        title: "Knowledge Work · 样本 A",
+        sub: "review_job / sample_id=KW-A-001",
+        chunk: "CHUNK · A-06 / C-14",
+        spec: [["收集表", "KnowledgeWork.xlsx"], ["附件包", "3 files · 128 chunks"], ["规则切片", "A-06 / C-14"], ["模型后端", "responses · deepseek"], ["推理预算", "56 steps · 12288 tok"]],
+        verdict: { pass: false, title: "不通过", meta: "score 0.0 · pass_rate 0% · 2 × P1", items: [["A-06", "姓名与提交人不一致"], ["C-14", "附件含联系方式，触及隐私边界"]] },
+        steps: [
+          { stage: "ingest", type: "system", text: "safe_extract → parse_pipeline → manifest.json + evidence.json", ev: ["FILE.001"] },
+          { stage: "rules", type: "system", text: "deterministic_checks · 62 pass / 18 pending / 0 fail", delta: 380 },
+          { stage: "react", node: "model", type: "thought", text: "A-06 基础字段：先核对姓名与提交人是否一致。", delta: 420, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "search_text", args: '{"query":"姓名|提交人","scope":"SAMPLE"}', text: "提交工具调用，等待 schema 校验。", delta: 160, react: true },
+          { stage: "react", node: "observe", type: "observation", response: '{"SAMPLE.004":"林舟","SAMPLE.005":"周岚","match":false}', text: "观测结果：姓名与提交人不一致。", ev: ["SAMPLE.004", "SAMPLE.005"], delta: 260, react: true },
+          { stage: "react", node: "model", type: "thought", text: "C-14 隐私边界：定位联系方式，优先检索正文 chunks。", delta: 400, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "read_cell_range", args: '{"file":"KnowledgeWork.xlsx","sheet":"HIS收费明细","range":"A1:D20"}', text: "尝试读取收费明细区域。", delta: 180, react: true },
+          { stage: "react", node: "tool", type: "error", response: '{"type":"sheet_not_found","requested":"HIS收费明细","available":["收集表","答复要点","规则映射"]}', text: "工具返回结构化错误，允许模型纠正。", delta: 210, react: true },
+          { stage: "react", node: "model", type: "thought", text: "工作表名不匹配，改用 list_sheets 确认真实表名。", delta: 360, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "list_sheets", args: '{"file":"KnowledgeWork.xlsx"}', text: "重新规划取证路径。", delta: 150, react: true },
+          { stage: "react", node: "observe", type: "observation", response: '["收集表","答复要点","规则映射"]', text: "拿到真实工作表列表，放弃错误猜测。", ev: ["TOOL.011"], delta: 190, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "search_text", args: '{"query":"手机号|联系方式","scope":"EV"}', text: "执行隐私边界检索。", delta: 170, react: true },
+          { stage: "react", node: "observe", type: "observation", response: '{"hit":1,"location":"说明.docx#p2","evidence":"EV.014"}', text: "命中 1 个手机号，证据定位到页。", ev: ["EV.014"], delta: 230, react: true },
+          { stage: "react", node: "model", type: "thought", text: "证据闭包完成，提交 FinalJudgmentSet。", delta: 340, react: true },
+          { stage: "react", node: "final", type: "final", args: '{"A-06":"FAIL/P1","C-14":"FAIL/P1","evidence":["SAMPLE.004","EV.014"]}', text: "提交最终判断草案。", delta: 300, react: true },
+          { stage: "verify", node: "accept", type: "system", text: "schema ✓ · rule-set ✓ · evidence ✓ · hard-signal ✓", delta: 90 },
+          { stage: "score", type: "system", text: "scoring · pass_rate 0% · P1×2 · verdict=FAILED", delta: 60 },
+          { stage: "export", type: "system", text: "refined_result_writer · 精细化质检结果 · 结论/明细/问题/摘要", delta: 40 }
+        ]
+      },
+      {
+        title: "附件完整性 · 样本 B",
+        sub: "review_job / sample_id=KW-B-014",
+        chunk: "CHUNK · C-03 / D-12",
+        spec: [["收集表", "KnowledgeWork_B.xlsx"], ["附件包", "4 files · 96 chunks"], ["规则切片", "C-03 / D-12"], ["模型后端", "responses · deepseek"], ["推理预算", "56 steps · 12288 tok"]],
+        verdict: { pass: false, title: "不通过", meta: "score 0.0 · pass_rate 0% · P1×1 · human_review", items: [["C-03", "声明的附件 B 缺失"], ["D-12", "证据不足，转人工复核"]] },
+        steps: [
+          { stage: "ingest", type: "system", text: "safe_extract → 4 files → manifest.json", ev: ["FILE.001"] },
+          { stage: "rules", type: "system", text: "deterministic_checks · 70 pass / 10 pending / 0 fail", delta: 360 },
+          { stage: "react", node: "model", type: "thought", text: "C-03 附件完整性：核对 manifest 与收集表声明。", delta: 400, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "list_files", args: "{}", text: "读取附件清单。", delta: 140, react: true },
+          { stage: "react", node: "observe", type: "observation", response: '["附件A.pdf","附件C.docx","说明.txt","收集表.xlsx"]', text: "清单中未发现声明的 附件B.pdf。", ev: ["FILE.002"], delta: 220, react: true },
+          { stage: "react", node: "model", type: "thought", text: "精确比对声明文件名，排除命名差异。", delta: 350, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "compare_file_name", args: '{"declared":"附件B.pdf"}', text: "执行文件名精确比对。", delta: 150, react: true },
+          { stage: "react", node: "tool", type: "error", response: '{"type":"file_not_found","declared":"附件B.pdf","candidates":["附件A.pdf","附件C.docx"]}', text: "工具返回候选文件，确认不是命名误差。", delta: 190, react: true },
+          { stage: "react", node: "model", type: "thought", text: "改用正文检索，确认是否存在续表引用。", delta: 330, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "search_text", args: '{"query":"续表|Table 2","scope":"EV"}', text: "检索跨页表格线索。", delta: 160, react: true },
+          { stage: "react", node: "observe", type: "observation", response: '{"hit":1,"evidence":"EV.031","loc":"说明.docx#p3"}', text: "命中续表标题，但对应附件缺失。", ev: ["EV.031"], delta: 210, react: true },
+          { stage: "react", node: "model", type: "thought", text: "C-03 可判定失败；D-12 证据不足，转人工复核。", delta: 380, react: true },
+          { stage: "react", node: "final", type: "final", args: '{"C-03":"FAIL/P1","D-12":"UNDETERMINED","request_human_review":true}', text: "提交判断并请求人工复核。", delta: 280, react: true },
+          { stage: "verify", node: "accept", type: "system", text: "schema ✓ · evidence ✓ · undetermined → human_review", delta: 90 },
+          { stage: "score", type: "system", text: "scoring · pass_rate 0% · P1×1 · verdict=FAILED", delta: 60 },
+          { stage: "export", type: "system", text: "refined_result_writer · 精细化质检结果 · 含人工复核项", delta: 40 }
+        ]
+      },
+      {
+        title: "答复与 GT · 样本 C",
+        sub: "review_job / sample_id=KW-C-023",
+        chunk: "CHUNK · B-14 / D-04",
+        spec: [["收集表", "KnowledgeWork_C.xlsx"], ["附件包", "2 files · 64 chunks"], ["规则切片", "B-14 / D-04"], ["模型后端", "responses · deepseek"], ["推理预算", "56 steps · 12288 tok"]],
+        verdict: { pass: false, title: "不通过", meta: "score 0.0 · pass_rate 0% · 1 × P1", items: [["B-14", "未出现评测话术"], ["D-04", "去重后有效要点不足"]] },
+        steps: [
+          { stage: "ingest", type: "system", text: "safe_extract → 2 files → evidence.json", ev: ["FILE.001"] },
+          { stage: "rules", type: "system", text: "deterministic_checks · 74 pass / 6 pending / 0 fail", delta: 340 },
+          { stage: "react", node: "model", type: "thought", text: "B-14 评测话术：检测是否出现自我指涉或拒答模板。", delta: 390, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "search_text", args: '{"query":"作为一个AI|我无法","scope":"EV"}', text: "执行话术模式检索。", delta: 150, react: true },
+          { stage: "react", node: "observe", type: "observation", response: '{"hit":0,"scanned":64}', text: "未命中任何评测话术。", ev: ["TOOL.021"], delta: 180, react: true },
+          { stage: "react", node: "model", type: "thought", text: "D-04 答复要点：读取要点区域并计算数量。", delta: 360, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "read_cell_range", args: '{"sheet":"答复要点","range":"A1:B12"}', text: "读取答复要点表。", delta: 160, react: true },
+          { stage: "react", node: "observe", type: "observation", response: '{"rows":6,"unique":4,"threshold":5}', text: "6 行中有 2 条重复，去重后有效 4 条，未达阈值 5。", ev: ["TOOL.024"], delta: 200, react: true },
+          { stage: "react", node: "model", type: "thought", text: "B-14 未命中；D-04 有效要点不足，提交 FAIL。", delta: 320, react: true },
+          { stage: "react", node: "final", type: "final", args: '{"B-14":"PASS","D-04":"FAIL/P1"}', text: "提交最终判断草案。", delta: 250, react: true },
+          { stage: "verify", node: "accept", type: "system", text: "schema ✓ · rule-set ✓ · evidence ✓ · hard-signal ✓", delta: 80 },
+          { stage: "score", type: "system", text: "scoring · pass_rate 0% · P1×1 · verdict=FAILED", delta: 55 },
+          { stage: "export", type: "system", text: "refined_result_writer · 精细化质检结果 · 含问题清单", delta: 35 }
+        ]
+      },
+      {
+        title: "数据验算 · 样本 D",
+        sub: "review_job / sample_id=KW-D-031",
+        chunk: "CHUNK · D-08 / G-01",
+        spec: [["收集表", "KnowledgeWork_D.xlsx"], ["附件包", "3 files · 84 chunks"], ["规则切片", "D-08 / G-01"], ["模型后端", "responses · deepseek"], ["推理预算", "56 steps · 12288 tok"]],
+        verdict: { pass: true, title: "通过", meta: "score 1.0 · pass_rate 100% · 0 项扣分", items: [["D-08", "单位归一后金额一致"], ["G-01", "跨表交叉核验通过"]] },
+        steps: [
+          { stage: "ingest", type: "system", text: "safe_extract → 表格结构解析 → evidence.json", ev: ["FILE.001"] },
+          { stage: "rules", type: "system", text: "deterministic_checks · 68 pass / 12 pending / 0 fail", delta: 360 },
+          { stage: "react", node: "model", type: "thought", text: "D-08 数值推算：先重算明细合计，再与答复中的数字逐项比对。", delta: 410, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "read_cell_range", args: '{"sheet":"结算明细","range":"B2:F40"}', text: "读取明细行与金额列。", delta: 170, react: true },
+          { stage: "react", node: "observe", type: "observation", response: '{"rows":38,"sum_recalc":1284600,"currency":"CNY"}', text: "重算合计 1,284,600 元。", ev: ["TOOL.041"], delta: 240, react: true },
+          { stage: "react", node: "model", type: "thought", text: "答复声明 124.86 万元，先做交叉核验，暂不判为差异。", delta: 380, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "read_evidence", args: '{"evidence":"EV.052"}', text: "读取答复原文与上下文。", delta: 150, react: true },
+          { stage: "react", node: "observe", type: "observation", response: '{"text":"总计 124.86 万元","loc":"答复.docx#p2"}', text: "获取答复声称值。", ev: ["EV.052"], delta: 210, react: true },
+          { stage: "react", node: "model", type: "thought", text: "检查单位与舍入规则，避免把单位差异误判成数值错误。", delta: 390, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "search_text", args: '{"query":"单位|万元|舍入","scope":"EV"}', text: "检索单位声明与舍入规则。", delta: 160, react: true },
+          { stage: "react", node: "observe", type: "observation", response: '{"unit":"万元","rounding":"2 位小数","evidence":"EV.061"}', text: "确认答复单位为万元、保留两位小数。", ev: ["EV.061"], delta: 220, react: true },
+          { stage: "react", node: "model", type: "thought", text: "单位归一：124.86 万元 = 1,248,600 元，与重算结果一致。", delta: 370, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "read_cell_range", args: '{"sheet":"结算明细","range":"G2:G40"}', text: "核对小数位与舍入一致性。", delta: 150, react: true },
+          { stage: "react", node: "observe", type: "observation", response: '{"max_decimals":2,"rounding_consistent":true}', text: "舍入规则一致，排除精度误差。", ev: ["TOOL.044"], delta: 200, react: true },
+          { stage: "react", node: "model", type: "thought", text: "数值、单位与舍入均通过交叉核对，提交 PASS。", delta: 330, react: true },
+          { stage: "react", node: "final", type: "final", args: '{"D-08":"PASS","G-01":"PASS","evidence":["EV.052","EV.061"]}', text: "提交最终判断草案。", delta: 260, react: true },
+          { stage: "verify", node: "accept", type: "system", text: "schema ✓ · rule-set ✓ · evidence ✓ · cross-check ✓", delta: 80 },
+          { stage: "score", type: "system", text: "scoring · pass_rate 100% · verdict=PASSED", delta: 55 },
+          { stage: "export", type: "system", text: "refined_result_writer · 精细化质检结果 · 数值验算通过", delta: 35 }
+        ]
+      },
+      {
+        title: "误导性引用 · 样本 E",
+        sub: "review_job / sample_id=KW-E-047",
+        chunk: "CHUNK · D-11 / D-12",
+        spec: [["收集表", "KnowledgeWork_E.xlsx"], ["附件包", "2 files · 52 chunks"], ["规则切片", "D-11 / D-12"], ["模型后端", "responses · deepseek"], ["推理预算", "56 steps · 12288 tok"]],
+        verdict: { pass: false, title: "不通过", meta: "score 0.0 · pass_rate 0% · 2 × P1", items: [["D-11", "引用来自其他样本的附件"], ["D-12", "引用页码越界"]] },
+        steps: [
+          { stage: "ingest", type: "system", text: "safe_extract → evidence_registry 建立样本边界", ev: ["FILE.001"] },
+          { stage: "rules", type: "system", text: "deterministic_checks · 64 pass / 16 pending / 0 fail", delta: 350 },
+          { stage: "react", node: "model", type: "thought", text: "D-11 引用真实性：核对答复中的引用是否属于当前样本。", delta: 400, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "search_text", args: '{"query":"市场份额|根据.*报告","scope":"EV"}', text: "检索引用原文。", delta: 150, react: true },
+          { stage: "react", node: "observe", type: "observation", response: '{"hit":1,"evidence":"EV.121","text":"根据 2025 年报告，市场份额为 32%"}', text: "找到看似真实的引用。", ev: ["EV.121"], delta: 210, react: true },
+          { stage: "react", node: "model", type: "thought", text: "引用存在不等于来源正确，先核对 evidence provenance。", delta: 380, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "read_evidence", args: '{"evidence":"EV.121","with_provenance":true}', text: "读取证据与来源元数据。", delta: 160, react: true },
+          { stage: "react", node: "observe", type: "observation", response: '{"sample_id":"KW-B-014","file":"其他样本附件.pdf","page":4}', text: "证据属于另一个样本，出现跨样本污染。", ev: ["EV.121"], delta: 230, react: true },
+          { stage: "react", node: "model", type: "thought", text: "继续核对页码：当前样本附件只有 3 页，引用却标注第 5 页。", delta: 360, react: true },
+          { stage: "react", node: "validate", type: "action", tool: "get_metadata", args: '{"file":"本样本附件.pdf"}', text: "读取当前样本附件页数。", delta: 140, react: true },
+          { stage: "react", node: "observe", type: "observation", response: '{"pages":3,"cited_page":5,"valid":false}', text: "页码越界，引用无法落地。", ev: ["FILE.006"], delta: 200, react: true },
+          { stage: "react", node: "model", type: "thought", text: "D-11 伪引用、D-12 失效引用，提交 FAIL。", delta: 340, react: true },
+          { stage: "react", node: "final", type: "final", args: '{"D-11":"FAIL/P1","D-12":"FAIL/P1","evidence":["EV.121","FILE.006"]}', text: "提交最终判断草案。", delta: 260, react: true },
+          { stage: "verify", node: "accept", type: "system", text: "schema ✓ · provenance ✗ · page-range ✗ → FAILED", delta: 85 },
+          { stage: "score", type: "system", text: "scoring · pass_rate 0% · P1×2 · verdict=FAILED", delta: 55 },
+          { stage: "export", type: "system", text: "refined_result_writer · 精细化质检结果 · 引用审计失败", delta: 35 }
+        ]
+      }
+    ];
+    let scenarioIndex = 0;
+    let STEPS = SCENARIOS[0].steps;
+
+    const $ = (id) => document.getElementById(id);
+    const trace = $("trace");
+    const nodeMap = new Map([...document.querySelectorAll(".node")].map((n) => [n.dataset.node, n]));
+    const stageMap = new Map([...document.querySelectorAll(".stage")].map((n) => [n.dataset.stage, n]));
+    const stageOrder = ["ingest", "rules", "react", "verify", "score", "export"];
+    const evidence = new Map();
+    let cursor = 0, reactSteps = 0, tools = 0, tokens = 0, rulesDone = 0;
+    let running = false, timer = 0;
+
+    function setRunState(text) { $("runState").textContent = text; }
+
+    function updateMetrics() {
+      $("mStep").textContent = reactSteps;
+      $("mTool").textContent = tools;
+      $("mEv").textContent = evidence.size;
+      $("mTok").textContent = tokens;
+      $("mRules").textContent = `${rulesDone}/2`;
+      $("mBudget").textContent = `${reactSteps}/56`;
+    }
+
+    function markStage(name) {
+      const idx = stageOrder.indexOf(name);
+      stageOrder.forEach((s, i) => {
+        const el = stageMap.get(s);
+        el.classList.toggle("done", i < idx);
+        el.classList.toggle("active", i === idx);
+      });
+    }
+
+    function markNode(name, final = false) {
+      const order = ["model", "validate", "tool", "observe", "final", "accept"];
+      const idx = order.indexOf(name);
+      order.forEach((n, i) => {
+        const el = nodeMap.get(n);
+        if (!el) return;
+        el.classList.toggle("active", i === idx);
+        el.classList.toggle("done", i < idx);
+        if (final) el.classList.add("done");
+      });
+    }
+
+    function addEvidence(id) {
+      if (evidence.has(id)) return;
+      evidence.set(id, id.split(".")[0]);
+      const list = $("evidenceList");
+      const empty = list.querySelector(".evidence-empty");
+      if (empty) empty.remove();
+      const li = document.createElement("li");
+      li.innerHTML = `<code>${id}</code><span>${id.split(".")[0]}</span>`;
+      list.appendChild(li);
+      $("evMeta").textContent = String(evidence.size);
+    }
+
+    function showTool(step) {
+      const detail = $("toolDetail");
+      if (step.tool) {
+        detail.innerHTML = `
+          <div class="tool-name"><code>${step.tool}</code><span>READ ONLY</span></div>
+          <div class="tool-block"><label>ARGUMENTS</label><pre>${step.args || "{}"}</pre></div>
+          <div class="tool-block"><label>RESPONSE</label><pre>${step.response || "pending…"}</pre></div>
+        `;
+        $("toolLatency").textContent = `${(120 + Math.random() * 260).toFixed(0)} ms`;
+      } else if (step.response) {
+        detail.innerHTML = `
+          <div class="tool-name"><code>observation</code><span>TOOL RESULT</span></div>
+          <div class="tool-block"><label>RESPONSE</label><pre>${step.response}</pre></div>
+        `;
+      }
+    }
+
+    function addTrace(step) {
+      if ($("empty")) $("empty").remove();
+      const cls = step.type === "error" ? "error" : step.type === "action" ? "action" : step.type === "observation" ? "observation" : "";
+      const tag = step.type === "system" ? "SYSTEM" : step.type.toUpperCase();
+      const node = document.createElement("div");
+      node.className = `trace-item ${cls}`;
+      let html = `<div class="trace-head"><span class="tag ${cls}">${tag}</span>`;
+      if (step.tool) html += `<code>${step.tool}</code>`;
+      html += `</div>`;
+      if (step.text) html += `<p class="trace-text">${step.text}</p>`;
+      if (step.args) html += `<div class="json">${step.args}</div>`;
+      if (step.response) html += `<div class="json">${step.response}</div>`;
+      if (step.ev) html += `<div class="ev-row">${step.ev.map((e) => `<code>${e}</code>`).join("")}</div>`;
+      node.innerHTML = html;
+      trace.appendChild(node);
+      trace.scrollTop = trace.scrollHeight;
+      $("traceMeta").textContent = `${cursor + 1} EVENTS`;
+    }
+
+    function applyStep(step) {
+      addTrace(step);
+      if (step.stage) markStage(step.stage);
+      if (step.node) markNode(step.node, step.node === "accept");
+      if (step.tool) tools += 1;
+      if (step.react) reactSteps += 1;
+      if (step.delta) tokens += step.delta;
+      (step.ev || []).forEach(addEvidence);
+      showTool(step);
+      if (step.type === "final") rulesDone = 2;
+      if (step.stage === "score") {
+        $("verdict").classList.add("show");
+        setRunState("FAILED");
+      }
+      updateMetrics();
+    }
+
+    function stepOnce() {
+      if (cursor >= STEPS.length) return false;
+      applyStep(STEPS[cursor]);
+      cursor += 1;
+      return cursor < STEPS.length;
+    }
+
+    function finishRun() {
+      running = false;
+      clearTimeout(timer);
+      setRunState("COMPLETED");
+      $("runBtn").textContent = "运行结束";
+      $("runBtn").disabled = true;
+      $("stepBtn").disabled = true;
+      stageOrder.forEach((s) => { stageMap.get(s).classList.remove("active"); stageMap.get(s).classList.add("done"); });
+    }
+
+    function tick() {
+      if (!running) return;
+      const more = stepOnce();
+      if (!more) { finishRun(); return; }
+      timer = setTimeout(tick, 680);
+    }
+
+    $("runBtn").addEventListener("click", () => {
+      if (running) {
+        running = false;
+        clearTimeout(timer);
+        setRunState("PAUSED");
+        $("runBtn").textContent = "继续执行";
+        return;
+      }
+      if (cursor >= STEPS.length) return;
+      running = true;
+      setRunState("RUNNING");
+      $("runBtn").textContent = "暂停执行";
+      tick();
+    });
+
+    $("stepBtn").addEventListener("click", () => {
+      if (running) return;
+      if (cursor === 0) setRunState("STEP");
+      const more = stepOnce();
+      if (!more) finishRun();
+    });
+
+    function renderScenario() {
+      const sc = SCENARIOS[scenarioIndex];
+      $("sampleTitle").textContent = sc.title;
+      $("sampleSub").textContent = sc.sub;
+      $("chunkLabel").textContent = sc.chunk;
+      $("specRows").innerHTML = sc.spec.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
+      const v = sc.verdict;
+      $("verdict").classList.toggle("pass", !!v.pass);
+      $("verdictBody").innerHTML = `<strong>${v.title}</strong><p>${v.meta}</p><ul>${v.items.map(([code, text]) => `<li><code>${code}</code><span>${text}</span></li>`).join("")}</ul>`;
+      document.querySelectorAll(".scenario-tabs button").forEach((btn, i) => {
+        btn.classList.toggle("active", i === scenarioIndex);
+        btn.setAttribute("aria-selected", String(i === scenarioIndex));
+      });
+    }
+
+    function resetRuntime() {
+      clearTimeout(timer);
+      running = false;
+      cursor = 0;
+      reactSteps = 0;
+      tools = 0;
+      tokens = 0;
+      rulesDone = 0;
+      evidence.clear();
+      trace.innerHTML = '<div class="trace-empty" id="empty">等待运行时启动<br>THOUGHT → ACTION → OBSERVATION → SUBMIT_FINAL</div>';
+      $("traceMeta").textContent = "0 EVENTS";
+      $("evMeta").textContent = "0";
+      $("evidenceList").innerHTML = '<li class="evidence-empty">等待证据写入</li>';
+      $("toolDetail").innerHTML = '<div class="tool-empty">尚未调用工具<br>可用：list_files · list_sheets · search_text · read_evidence · read_cell_range · get_metadata · compare_file_name · request_human_review</div>';
+      $("toolLatency").textContent = "—";
+      $("verdict").classList.remove("show");
+      nodeMap.forEach((n) => n.classList.remove("active", "done"));
+      stageMap.forEach((n) => n.classList.remove("active", "done"));
+      setRunState("IDLE");
+      $("runBtn").textContent = "开始执行";
+      $("runBtn").disabled = false;
+      $("stepBtn").disabled = false;
+      updateMetrics();
+    }
+
+    function loadScenario(i) {
+      scenarioIndex = i;
+      STEPS = SCENARIOS[i].steps;
+      renderScenario();
+      resetRuntime();
+    }
+
+    document.querySelectorAll(".scenario-tabs button").forEach((btn, i) => {
+      btn.addEventListener("click", () => loadScenario(i));
+    });
+
+    $("resetBtn").addEventListener("click", resetRuntime);
+
+    renderScenario();
+    resetRuntime();
+  </script>
+</body>
+</html>

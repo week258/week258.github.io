@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN" data-creator="周隆鑫" data-provenance-seal="QA-OCEAN-ZLX-20261104-0/1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="author" content="Created By 周隆鑫">
+  <meta name="copyright" content="Created By 周隆鑫 · QA-OCEAN-ZLX-20261104-0/1">
+  <meta name="description" content="周隆鑫的作品集。">
+  <meta name="theme-color" content="#f7f2e9">
+  <title>作品集 · 周隆鑫</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f3ecdf'/%3E%3Cpath d='M25 21c-3-1-5-3-6-6-2 1-5 1-7 3 2 0 4 1 5 3-2 1-5 1-8 0 3 2 8 3 12 2z' fill='%239d6528'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./assets/site.css">
+  <!-- 防伪标识 Created By 周隆鑫 -->
+</head>
+<body data-creator="周隆鑫">
+  <canvas id="ocean" aria-hidden="true"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+
+  <header class="nav solid" id="nav">
+    <a class="brand" href="./index.html" aria-label="首页">
+      <span class="fin" aria-hidden="true">≋</span>
+      <span class="brand-copy">Zhou Longxin</span>
+    </a>
+    <nav class="nav-right" aria-label="导航">
+      <a href="./works.html" class="current">作品集</a>
+      <a href="./index.html#about">关于</a>
+      <span class="credit" id="creatorCredit" data-creator="周隆鑫">Created By <span class="credit-name">周隆鑫</span></span>
+    </nav>
+  </header>
+
+  <main>
+    <section class="wrap page-head">
+      <div class="kicker">Works</div>
+      <h1>作品集</h1>
+      <p class="lede">每个作品都来自一件具体的、反复发生的麻烦事。</p>
+    </section>
+
+    <section class="wrap" style="padding-bottom:80px">
+      <div class="works-grid" id="workGrid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span class="footer-credit" id="footerCredit" data-creator="周隆鑫">Created By <b>周隆鑫</b></span>
+    <span>MULTI-AGENT · AUTOMATED PIPELINE</span>
+  </footer>
+  <div class="provenance" aria-hidden="true">Created By 周隆鑫 · QA-OCEAN-ZLX-20261104-0/1</div>
+
+  <script type="module">
+    import { PRODUCTS } from "./assets/products.js";
+    import { OceanEngine } from "./assets/ocean/engine.js";
+
+    const ocean = new OceanEngine(document.getElementById("ocean"), [
+      { kind: "classic", size: 1.05 },
+      { kind: "hammerhead", size: 0.74 },
+      { kind: "mako", size: 0.6 }
+    ]);
+    ocean.setTheme("expert");
+
+    document.getElementById("workGrid").innerHTML = PRODUCTS.map((p) => `
+      <a class="work-card" href="./${p.href}">
+        <div class="work-top">
+          <span class="work-index">${p.index}</span>
+          <span class="work-status"><i></i>${p.status}</span>
+        </div>
+        <h3>${p.title}</h3>
+        <p class="work-sub">${p.subtitle}</p>
+        <div class="work-tags">${p.tags.map((t) => `<span class="tag">${t}</span>`).join("")}</div>
+        <span class="work-cta">${p.cta}</span>
+      </a>`).join("") + `
+      <div class="work-card work-slot" aria-hidden="true">
+        <div class="plus">＋</div>
+        <p>下一个作品</p>
+      </div>`;
+
+  </script>
+</body>
+</html>

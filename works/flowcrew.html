@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN" data-creator="周隆鑫" data-provenance-seal="QA-OCEAN-ZLX-20261104-0/1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="author" content="Created By 周隆鑫">
+  <meta name="copyright" content="Created By 周隆鑫 · QA-OCEAN-ZLX-20261104-0/1">
+  <meta name="description" content="FlowCrew 是 Agent-agnostic 的多 Agent 质量编排平台，覆盖数据切片、并行质检、双 Agent 复核、问题回查、证据级验收与批次洞察。">
+  <meta name="theme-color" content="#f7f2e9">
+  <title>FlowCrew数据处理平台 · 周隆鑫</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f3ecdf'/%3E%3Cpath d='M25 21c-3-1-5-3-6-6-2 1-5 1-7 3 2 0 4 1 5 3-2 1-5 1-8 0 3 2 8 3 12 2z' fill='%239d6528'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/site.css">
+  <!-- 防伪标识 Created By 周隆鑫 -->
+</head>
+<body data-creator="周隆鑫">
+  <canvas id="ocean" aria-hidden="true"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+
+  <header class="nav solid" id="nav">
+    <a class="brand" href="../index.html" aria-label="首页">
+      <span class="fin" aria-hidden="true">≋</span>
+      <span class="brand-copy">Zhou Longxin</span>
+    </a>
+    <nav class="nav-right" aria-label="导航">
+      <a href="../works.html">作品集</a>
+      <a href="../index.html#about">关于</a>
+      <span class="credit" id="creatorCredit" data-creator="周隆鑫">Created By <span class="credit-name">周隆鑫</span></span>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="detail-hero">
+      <div class="kicker">Case 01 / 2026</div>
+      <h1 class="detail-title">FlowCrew数据处理平台</h1>
+      <div class="detail-sub">FlowCrew · Agent-Agnostic Quality Control Plane</div>
+      <p class="detail-lede">
+        面向复杂知识工作的 multi-agent 质量编排基础设施。把数据切片、并行质检、双 Agent 复核、
+        问题回查与证据级验收统一到一条可观测、可恢复的生产线。
+      </p>
+      <p class="detail-lede">
+        它不绑定单一 Agent 或模型：既可调度本地 Agent 与自定义 TOML，也可接入兼容 Responses API 的模型网关。
+        任务能力由 Skill 定义，系统负责 orchestration、isolation、validation 与 operational control。
+      </p>
+      <div class="detail-meta">
+        <span class="tag">Agent-agnostic</span>
+        <span class="tag">Multi-Agent Orchestration</span>
+        <span class="tag">Quality Control Plane</span>
+        <span class="tag">数据切片</span>
+        <span class="tag">双 Agent 复核</span>
+        <span class="tag">证据级验收</span>
+        <span class="tag">问题回查</span>
+        <span class="tag">持久化执行</span>
+        <span class="tag">批次洞察</span>
+      </div>
+      <div class="detail-actions">
+        <a class="btn btn-primary" href="../demo/flowcrew.html">打开交互演示</a>
+        <a class="btn btn-ghost" href="#architecture">先看架构</a>
+      </div>
+    </section>
+
+    <div class="detail-body">
+      <nav class="detail-nav" aria-label="页内导航">
+        <a href="#vision">定位</a>
+        <a href="#architecture">架构</a>
+        <a href="#modules">模块</a>
+        <a href="#engineering">工程</a>
+        <a href="#scenario">场景</a>
+        <a href="#flow">流程</a>
+        <a href="#impact">效能</a>
+      </nav>
+
+      <div class="detail-main">
+        <section class="block" id="vision">
+          <div class="kicker">Vision</div>
+          <h3>复杂知识工作的瓶颈，不只在模型，更在执行系统</h3>
+          <p>
+            真实的数据工作从来不是一次模型调用。读取主表、理解附件、映射字段、拆分任务、并行审核、
+            交叉复核、回查客户反馈、汇总批次问题——每一步都有自己的状态、证据和交付标准。
+          </p>
+          <p>
+            FlowCrew 的定位不是“更长的 Prompt”，而是一层 <strong>Agent-agnostic Quality Control Plane</strong>：
+            模型负责理解与判断，控制平面负责隔离、编排、校验和可观测。换一套任务 Skill、
+            Agent 或模型网关，就能复用同一条可审计的生产线。
+          </p>
+          <div class="callout" style="margin-top:24px">
+            <p><strong>Orchestrate intelligence. Verify every decision.</strong> 让模型能力转化为稳定、可恢复、可规模化的质量产能。</p>
+          </div>
+        </section>
+
+        <section class="block" id="architecture">
+          <div class="kicker">Architecture</div>
+          <h3>四层控制平面，把一次性的模型输出变成可验证的生产系统</h3>
+          <div class="arch">
+            <article class="arch-item">
+              <span>01</span>
+              <h4>Orchestration Plane</h4>
+              <p>queue-native 调度器管理任务生命周期：动态补位、并发控制、暂停恢复、异常隔离与 429 限流降档都在同一控制平面内完成。</p>
+            </article>
+            <article class="arch-item">
+              <span>02</span>
+              <h4>Execution Plane</h4>
+              <p>普通模式为每条数据分配独立 Agent；专家模式让主审与独立召回复核组成双 Agent 流水线，在 Skill 边界内完成取证与交叉校验。</p>
+            </article>
+            <article class="arch-item">
+              <span>03</span>
+              <h4>Evidence Plane</h4>
+              <p>每条任务拥有独立 workspace，输入、附件、Skill、中间产物与交付文件互不污染；结果必须通过完成标记、文件清单、结构化和工作簿一致性门禁。</p>
+            </article>
+            <article class="arch-item">
+              <span>04</span>
+              <h4>Observability Plane</h4>
+              <p>实时进程监督、事件流、Attention 血统、重试链路与批次问题洞察统一呈现，让失败可定位、可续跑、可复盘。</p>
+            </article>
+          </div>
+          <p>
+            四个平面共享同一状态模型和任务编号。模型解决“看懂”，控制平面解决“跑得完、跑得准、接得上、查得清”。
+          </p>
+        </section>
+
+        <section class="block" id="modules">
+          <div class="kicker">Product Modules</div>
+          <h3>三个工作台模块，覆盖从原始材料到质量结论的完整链路</h3>
+          <div class="steps">
+            <div class="step">
+              <em>01</em>
+              <div>
+                <h4>数据前置切片 · Intake</h4>
+                <p>
+                  读取 Excel 主表与附件 ZIP，支持多工作表并集、13 列标准字段映射、独立映射与任意多列合并；
+                  Agent 进一步归纳领域族/领域簇、职业族/职业簇与任务语义关系。切片后按“编号_姓名”生成任务目录，
+                  并对表头、编号、Prompt、答复、文件数量和附件 SHA-256 做逐条验收。
+                </p>
+              </div>
+            </div>
+            <div class="step">
+              <em>02</em>
+              <div>
+                <h4>质检队列 · Execution</h4>
+                <p>
+                  普通模式支持 1–30 路并行，专家模式支持 2–4 路主审加召回复核；队列持续维持目标并发并自动补位。
+                  429 触发全局冷却与逐级降档，Attention 保留半成品和失败原因，可按条目、按时限从原会话或断点继续。
+                </p>
+              </div>
+            </div>
+            <div class="step">
+              <em>03</em>
+              <div>
+                <h4>问题回查与批次洞察 · Review</h4>
+                <p>
+                  支持质检结果回查、原始数据回查与客户反馈精准复查。精准复查从反馈中提取目标编号，只读取对应主表、答复和附件；
+                  汇总当前队列时以 verified 优先、Attention 补齐缺失编号，并通过批次看板与三页 PDF 呈现风险、分布与样本证据。
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="block" id="engineering">
+          <div class="kicker">Engineering</div>
+          <h3>把并发、异常与证据都纳入状态机，而不是交给脚本碰运气</h3>
+          <div class="arch">
+            <article class="arch-item">
+              <span>01</span>
+              <h4>Scheduler &amp; Lifecycle</h4>
+              <p>独立任务状态机、进程监督、超时与信号控制；废弃孤儿进程会被自动清理，当前受管任务不受影响。</p>
+            </article>
+            <article class="arch-item">
+              <span>02</span>
+              <h4>Concurrency Governor</h4>
+              <p>目标并发、实际并发与冷却状态解耦；429 按 4→3→2→1 逐级降档，退避后恢复，并支持频数回调。</p>
+            </article>
+            <article class="arch-item">
+              <span>03</span>
+              <h4>Dual-mode Orchestration</h4>
+              <p>普通模式单 Agent 吞吐优先；专家模式主审产出后进入独立召回复核，以问题并集与高风险反漏检提高精度。</p>
+            </article>
+            <article class="arch-item">
+              <span>04</span>
+              <h4>Agent-agnostic Runtime</h4>
+              <p>支持当前 Codex、自定义 Agent TOML 与 Responses API 网关；连接测试真实校验程序、配置、认证与模型可用性。</p>
+            </article>
+            <article class="arch-item">
+              <span>05</span>
+              <h4>Task Skill Runtime</h4>
+              <p>Skill 负责注入任务规则、提示词、工具与输出契约；同一调度底座可切换质检、切片、回查等不同工作流。</p>
+            </article>
+            <article class="arch-item">
+              <span>06</span>
+              <h4>Durable Execution</h4>
+              <p>checkpoint、幂等派发、队列归档与 Attention 续跑；中断后只补未完成部分，旧尝试按 attempt 分层保留。</p>
+            </article>
+            <article class="arch-item">
+              <span>07</span>
+              <h4>Deterministic Quality Gates</h4>
+              <p>完成标记、必需文件、编号引用、四表结构与核心样式共同构成验收门禁；失败结果不会污染正式交付目录。</p>
+            </article>
+            <article class="arch-item">
+              <span>08</span>
+              <h4>Observability &amp; Telemetry</h4>
+              <p>实时 PID、累计耗时、事件流、Attention 重试链路与批次问题洞察，把执行过程与异常转成可定位的运营事件。</p>
+            </article>
+          </div>
+          <p>
+            工程难点在于状态一致性：已暂停、已终止、已降频、已归档和异常中断必须被准确区分。
+            恢复时不能重复派发、不能跨任务污染上下文，也不能把半成品误判为完成。
+          </p>
+        </section>
+
+        <section class="block" id="scenario">
+          <div class="kicker">Scenario</div>
+          <h3>同一套控制平面，适配多类型知识工作</h3>
+          <div class="steps">
+            <div class="step"><em>01</em><div><h4>批量质检与合规核验</h4><p>逐项核对规则、附件与答复证据，输出可追溯的问题清单、精细化结果与批次洞察。</p></div></div>
+            <div class="step"><em>02</em><div><h4>多附件证据比对与精准复查</h4><p>按客户反馈提取目标编号，只回查目标样本的 Prompt、答复和附件，避免跨案污染。</p></div></div>
+            <div class="step"><em>03</em><div><h4>数据切片与语义结构化</h4><p>合并多表字段，切分为标准任务包，并用 Agent 归纳领域、职业与任务语义关系。</p></div></div>
+            <div class="step"><em>04</em><div><h4>模型评测、抽检与运营复盘</h4><p>用固定 Skill 与验收门禁批量复核模型输出，把质量、效率与风险沉淀为可比较指标。</p></div></div>
+          </div>
+        </section>
+
+        <section class="block" id="flow">
+          <div class="kicker">Flow</div>
+          <h3>从原始数据到可交付结论，一条流水线完成</h3>
+          <div class="steps">
+            <div class="step"><em>01</em><div><h4>原始材料进入前置切片</h4><p>读取主表与附件，完成字段映射、合并列、语义分析与任务包验收。</p></div></div>
+            <div class="step"><em>02</em><div><h4>选择任务 Skill 与执行 Agent</h4><p>配置 Skill、本地 Agent 或模型 API；连接测试通过后进入 ready 状态。</p></div></div>
+            <div class="step"><em>03</em><div><h4>扫描并启动队列</h4><p>按普通或专家模式选择并发，系统持续维护目标 Agent 数并自动补位。</p></div></div>
+            <div class="step"><em>04</em><div><h4>运行监督与异常恢复</h4><p>实时查看 PID、耗时、动态、事件流；429 自动降档，异常进入 Attention。</p></div></div>
+            <div class="step"><em>05</em><div><h4>从断点续跑或归档切换</h4><p>按条目续跑 Attention，或把整条队列保存为 ZIP，优先启动另一批任务。</p></div></div>
+            <div class="step"><em>06</em><div><h4>问题回查与洞察沉淀</h4><p>结果回查、原始数据回查与精准复查闭环；批次看板和 PDF 沉淀问题分布。</p></div></div>
+          </div>
+        </section>
+
+        <section class="block" id="impact">
+          <div class="kicker">Impact</div>
+          <h3>把个人经验沉淀为系统能力，把不确定执行变成可运营流程</h3>
+          <div class="stats four">
+            <div class="stat"><b>1–30</b><span>普通模式并发 Agent</span></div>
+            <div class="stat"><b>2–4</b><span>专家模式并行任务</span></div>
+            <div class="stat"><b>3</b><span>一体化工作流模块</span></div>
+            <div class="stat"><b>4</b><span>层控制平面</span></div>
+          </div>
+          <p>
+            对个人使用者，它把重复操作压缩成可配置队列：扫描、执行、验收、续跑和归档由系统维持，
+            人只需要检查真正异常的条目。
+          </p>
+          <p>
+            对需要更高精度的批次，专家模式把判断拆成主审与独立召回复核两道工序；
+            429、超时、进程中断与格式失败都有明确状态、留痕和恢复路径。
+          </p>
+          <p>
+            对更广的数据工作，它把可复用的任务能力沉淀在 Skill 与调度层中：
+            换一种任务只需替换规则与输出契约，而不必重做执行底座。
+          </p>
+          <div class="callout" style="margin-top:26px">
+            <p><strong>交互演示：</strong>可分别进入质检队列、数据切片与问题回查，体验普通/专家双模式、429 自适应降档、Attention 断点续跑、字段映射、语义分析、结果回查与精准复查。</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span class="footer-credit" id="footerCredit" data-creator="周隆鑫">Created By <b>周隆鑫</b></span>
+    <span>MULTI-AGENT · AUTOMATED PIPELINE</span>
+  </footer>
+  <div class="provenance" aria-hidden="true">Created By 周隆鑫 · QA-OCEAN-ZLX-20261104-0/1</div>
+
+  <script type="module">
+    import { OceanEngine } from "../assets/ocean/engine.js";
+
+    const ocean = new OceanEngine(document.getElementById("ocean"), [
+      { kind: "classic", size: 1.05 },
+      { kind: "hammerhead", size: 0.74 },
+      { kind: "mako", size: 0.6 }
+    ]);
+    ocean.setTheme("expert");
+
+    const nav = document.getElementById("nav");
+    window.addEventListener("scroll", () => nav.classList.toggle("scrolled", window.scrollY > 24), { passive: true });
+
+    const creatorName = "周隆鑫";
+    const restoreCredit = () => {
+      for (const id of ["creatorCredit", "footerCredit"]) {
+        const node = document.getElementById(id);
+        if (!node) continue;
+        const style = getComputedStyle(node);
+        if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) {
+          node.style.setProperty("display", "inline-flex", "important");
+          node.style.setProperty("visibility", "visible", "important");
+          node.style.setProperty("opacity", "1", "important");
+        }
+        const name = node.querySelector(".credit-name, b");
+        if (name && name.textContent !== creatorName) name.textContent = creatorName;
+      }
+    };
+    restoreCredit();
+    new MutationObserver(restoreCredit).observe(document.body, {
+      subtree: true, childList: true, characterData: true, attributes: true
+    });
+
+  </script>
+</body>
+</html>

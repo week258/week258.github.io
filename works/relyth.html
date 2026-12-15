@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN" data-creator="周隆鑫" data-provenance-seal="QA-OCEAN-ZLX-20261104-0/1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="author" content="Created By 周隆鑫">
+  <meta name="copyright" content="Created By 周隆鑫 · QA-OCEAN-ZLX-20261104-0/1">
+  <meta name="description" content="Relyth 数据质检 Agent：确定性规则 + 受限 ReAct + 证据校验 + 确定性评分。">
+  <meta name="theme-color" content="#f7f2e9">
+  <title>Relyth 数据质检 Agent · 周隆鑫</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f3ecdf'/%3E%3Cpath d='M25 21c-3-1-5-3-6-6-2 1-5 1-7 3 2 0 4 1 5 3-2 1-5 1-8 0 3 2 8 3 12 2z' fill='%239d6528'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/site.css">
+  <!-- 防伪标识 Created By 周隆鑫 -->
+</head>
+<body data-creator="周隆鑫">
+  <canvas id="ocean" aria-hidden="true"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+
+  <header class="nav solid" id="nav">
+    <a class="brand" href="../index.html" aria-label="首页">
+      <span class="fin" aria-hidden="true">≋</span>
+      <span class="brand-copy">Zhou Longxin</span>
+    </a>
+    <nav class="nav-right" aria-label="导航">
+      <a href="../works.html">作品集</a>
+      <a href="../index.html#about">关于</a>
+      <span class="credit" id="creatorCredit" data-creator="周隆鑫">Created By <span class="credit-name">周隆鑫</span></span>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="detail-hero">
+      <div class="kicker">Case 02 / 2026</div>
+      <h1 class="detail-title">Relyth 数据质检 Agent</h1>
+      <div class="detail-sub">Relyth · ReAct-based Data QA Specialist</div>
+      <p class="detail-lede">
+        一个本地部署的受限 ReAct Agent：确定性规则引擎先执行可机器判定的检查，语义规则进入多轮
+        Tool Calling；EvidenceRegistry 约束证据闭包，最终由确定性代码完成评分与精细化质检结果生成。
+      </p>
+      <div class="detail-meta">
+        <span class="tag">ReAct</span>
+        <span class="tag">80 项规则</span>
+        <span class="tag">Evidence Grounding</span>
+        <span class="tag">精细化质检结果</span>
+        <span class="tag">断点恢复</span>
+        <span class="tag">Python 3.12</span>
+        <span class="tag">Pydantic v2</span>
+        <span class="tag">JSON Schema</span>
+      </div>
+      <div class="detail-actions">
+        <a class="btn btn-primary" href="../demo/relyth.html">打开交互演示</a>
+        <a class="btn btn-ghost" href="#architecture">先看架构</a>
+      </div>
+    </section>
+
+    <div class="detail-body">
+      <nav class="detail-nav" aria-label="页内导航">
+        <a href="#vision">愿景</a>
+        <a href="#architecture">架构</a>
+        <a href="#stack">技术栈</a>
+        <a href="#scenario">场景</a>
+        <a href="#flow">流程</a>
+        <a href="#impact">效能</a>
+      </nav>
+
+      <div class="detail-main">
+        <section class="block" id="vision">
+          <div class="kicker">Vision</div>
+          <h3>让模型的判断，变成可验证的证据链</h3>
+          <p>
+            纯 Prompt 质检有三个绕不过去的问题：模型读不到附件深处的证据，结论无法定位到原文，
+            同一个样本换一次调用就可能得到不同答案。对于需要复核的质检工作，这三件事都不能接受。
+          </p>
+          <p>
+            Relyth 的做法是把模型放进一个受限的取证环境：能机械判断的交给规则，需要语义理解的交给
+            ReAct，但模型只能调用白名单工具、只能引用真实可见的证据，最终分数与结论由代码计算。
+          </p>
+        </section>
+
+        <section class="block" id="architecture">
+          <div class="kicker">Architecture</div>
+          <h3>确定性规则 + 受限 ReAct + 确定性输出</h3>
+          <div class="arch">
+            <article class="arch-item">
+              <span>01</span>
+              <h4>规则引擎</h4>
+              <p>80 项质检规则按 A–G 分类，可机器判定的直接执行，只把待语义判断的规则交给模型。</p>
+            </article>
+            <article class="arch-item">
+              <span>02</span>
+              <h4>受限 ReAct</h4>
+              <p>每两条规则组成一个子循环，模型只能调用白名单工具或提交最终判断，56 步内强制收口。</p>
+            </article>
+            <article class="arch-item">
+              <span>03</span>
+              <h4>证据网关</h4>
+              <p>唯一 ToolGateway 提供 8 个只读工具，所有引用都落到 EvidenceRegistry 的 evidence_id。</p>
+            </article>
+            <article class="arch-item">
+              <span>04</span>
+              <h4>确定性输出</h4>
+              <p>Schema 校验、硬信号复核、评分与通过率由代码完成，最终生成精细化质检结果。</p>
+            </article>
+          </div>
+          <p>
+            工具层只读：列附件、查工作表、全文检索、读证据、读单元格、看元数据、比对文件名、请求人工复核。
+            模型看到的不是整台电脑，而是一间有边界的取证室。
+          </p>
+        </section>
+
+        <section class="block" id="stack">
+          <div class="kicker">Engineering</div>
+          <h3>不是“调用一次模型”，而是一套可审计的运行时</h3>
+          <div class="arch">
+            <article class="arch-item">
+              <span>01</span>
+              <h4>Runtime &amp; Protocol</h4>
+              <p>Python 3.12、Pydantic v2、JSON Schema；以 Responses API 为主，兼容 Chat Completions 与本地 Codex CLI。</p>
+            </article>
+            <article class="arch-item">
+              <span>02</span>
+              <h4>Action Envelope</h4>
+              <p>工具名与参数先过白名单和 Pydantic 校验；非法 action 进入 recovery，不会落到真实工具。</p>
+            </article>
+            <article class="arch-item">
+              <span>03</span>
+              <h4>Final Judgment Schema</h4>
+              <p>规则集合必须与当前切片完全一致；FAIL / WAIVED / UNDETERMINED 必须携带可解析的 evidence_id。</p>
+            </article>
+            <article class="arch-item">
+              <span>04</span>
+              <h4>Evidence Registry</h4>
+              <p>SAMPLE / FILE / EV / TOOL 四类命名空间；证据可见性、页码、单元格与原文由代码解析，而非模型生成。</p>
+            </article>
+            <article class="arch-item">
+              <span>05</span>
+              <h4>Fault Tolerance</h4>
+              <p>分片 checkpoint + resume；心跳与起搏器最多 5 次；429 按 30/60/120 秒退避；HTTP 400 触发上下文降级。</p>
+            </article>
+            <article class="arch-item">
+              <span>06</span>
+              <h4>Scoring &amp; Delivery</h4>
+              <p>确定性评分、P0–P3/H 汇总、任一扣分即不通过；输出精细化质检结果与完整 JSONL 调用轨迹。</p>
+            </article>
+          </div>
+          <p>
+            可观测性贯穿全链路：每次模型调用、工具参数、观测结果、证据 ID、token usage 与检查点都会落盘。
+            出现 176 这类非法 Final、或 199 这类连续猜错 sheet 名的任务时，状态机可以强制收口并保留可恢复现场。
+          </p>
+        </section>
+
+        <section class="block" id="scenario">
+          <div class="kicker">Scenario</div>
+          <h3>为带附件、需复核的质检任务而设计</h3>
+          <div class="steps">
+            <div class="step"><em>01</em><div><h4>Knowledge Work 数据质检</h4><p>上传收集表与附件压缩包，逐样本生成可复核结论。</p></div></div>
+            <div class="step"><em>02</em><div><h4>跨格式附件取证</h4><p>解析 PDF、DOCX、XLSX、CSV、TXT、EML、PPTX，并保留页码与单元格定位。</p></div></div>
+            <div class="step"><em>03</em><div><h4>无人值守复核</h4><p>任务心跳、进程巡检与自动起搏，失败后从检查点恢复。</p></div></div>
+            <div class="step"><em>04</em><div><h4>批量交付</h4><p>精细化质检结果：结论、检查明细、问题清单与摘要。</p></div></div>
+          </div>
+        </section>
+
+        <section class="block" id="flow">
+          <div class="kicker">Flow</div>
+          <h3>一次样本，走完五段链路</h3>
+          <div class="steps">
+            <div class="step"><em>01</em><div><h4>入库与解析</h4><p>安全解压、多格式解析、生成 manifest 与证据库。</p></div></div>
+            <div class="step"><em>02</em><div><h4>规则分流</h4><p>确定性检查先跑，机械规则直接得出结论，剩余规则进入 ReAct。</p></div></div>
+            <div class="step"><em>03</em><div><h4>ReAct 取证</h4><p>Thought → Action → Observation 循环，按阶段与规则分片执行。</p></div></div>
+            <div class="step"><em>04</em><div><h4>校验与评分</h4><p>验证规则集合、证据可见性与硬信号，再由代码计算分数与结论。</p></div></div>
+            <div class="step"><em>05</em><div><h4>生成结果</h4><p>输出精细化质检结果，并保留完整的调用与证据记录。</p></div></div>
+          </div>
+        </section>
+
+        <section class="block" id="impact">
+          <div class="kicker">Impact</div>
+          <h3>把“模型觉得”变成“证据支持”</h3>
+          <div class="stats">
+            <div class="stat"><b>80</b><span>质检规则</span></div>
+            <div class="stat"><b>8</b><span>白名单工具</span></div>
+            <div class="stat"><b>4</b><span>Sheet 复核工作簿</span></div>
+          </div>
+          <p>
+            高风险规则的非通过结论必须带工具证据；不支持的结果会转成人工复核，而不是让模型自由发挥。
+          </p>
+          <p>
+            规则分片独立落盘，恢复时校验样本、阶段与规则集合，只重跑未完成或不匹配的部分。
+            配套 99 项自动化测试与 10 条金标校准，把质检经验沉淀为可执行的规则与证据约束。
+          </p>
+          <p>
+            对工程侧而言，真正被解决的是长任务的确定性与可观测性：上下文压缩不破坏证据引用，
+            网络错误被分类处理，非法输出被 Schema 拦截，任一失败都被限制在局部切片内。
+          </p>
+          <div class="callout" style="margin-top:26px">
+            <p><strong>演示说明：</strong>交互演示使用脱敏后的模拟样本，完整复刻 ReAct 取证循环、工具调用、证据引用与最终评分，不连接真实服务。</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span class="footer-credit" id="footerCredit" data-creator="周隆鑫">Created By <b>周隆鑫</b></span>
+    <span>REACT · EVIDENCE · DETERMINISTIC</span>
+  </footer>
+  <div class="provenance" aria-hidden="true">Created By 周隆鑫 · QA-OCEAN-ZLX-20261104-0/1</div>
+
+  <script type="module">
+    import { OceanEngine } from "../assets/ocean/engine.js";
+
+    const ocean = new OceanEngine(document.getElementById("ocean"), [
+      { kind: "classic", size: 1.05 },
+      { kind: "hammerhead", size: 0.74 },
+      { kind: "mako", size: 0.6 }
+    ]);
+    ocean.setTheme("expert");
+
+    const nav = document.getElementById("nav");
+    window.addEventListener("scroll", () => nav.classList.toggle("scrolled", window.scrollY > 24), { passive: true });
+
+    const creatorName = "周隆鑫";
+    const restoreCredit = () => {
+      for (const id of ["creatorCredit", "footerCredit"]) {
+        const node = document.getElementById(id);
+        if (!node) continue;
+        const style = getComputedStyle(node);
+        if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) {
+          node.style.setProperty("display", "inline-flex", "important");
+          node.style.setProperty("visibility", "visible", "important");
+          node.style.setProperty("opacity", "1", "important");
+        }
+        const name = node.querySelector(".credit-name, b");
+        if (name && name.textContent !== creatorName) name.textContent = creatorName;
+      }
+    };
+    restoreCredit();
+    new MutationObserver(restoreCredit).observe(document.body, {
+      subtree: true, childList: true, characterData: true, attributes: true
+    });
+  </script>
+</body>
+</html>
